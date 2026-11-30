@@ -13,6 +13,24 @@ complete-only entries. Legacy `drafts`/`oils` are migrated on load.
 The design is carried over unchanged from the old Vite + NestJS stack: the same
 CSS (`src/styles/`), the same components, the same copy (`src/config/site.ts`).
 
+## Features
+
+**Built**
+
+- Shop + all products (perfumes & oils, filter/sort, product pages)
+- Collection builder (perfume sets per tier, oil sets)
+- Discovery sets (AI-generated, served from the "CDS - AI" tab)
+- Gift cards (virtual codes, Upstash KV balances)
+- Payments (Paystack redirect + webhook, VAT, order ledger)
+
+**Not built yet** (standard e-commerce features, deferred)
+
+- Accounts (order history, user database)
+- Order tracking
+- Perfume subscriptions
+- Newsletter form
+- Chatbot
+
 ## What it does
 
 - Reads the **Perfumes** and **Perfume Oils** tabs of the sheet and serves them

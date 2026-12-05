@@ -72,18 +72,17 @@ Next.js 16 storefront. Google Sheet is the catalog (no DB). Repo is Cyriacus's f
 - Test card: `4084 0840 8408 4081`, any future expiry, CVV `408`.
 - **Webhook built** — `/api/paystack/webhook`: verifies `x-paystack-signature` (HMAC-SHA512 of the raw body, secret key), then on `charge.success` finalises the pending order via the shared `finalizeOrder()` in `src/lib/orders.ts` (same amount-match check the callback uses). **Not live yet**: register `https://ndiidii-scents-app.vercel.app/api/paystack/webhook` in the Paystack dashboard.
 
-### Gift cards + order ledger (Vercel KV / Upstash Redis)
-- Env: `KV_REST_API_URL`, `KV_REST_API_TOKEN` in `.env`.
-- `src/lib/giftcard.ts`: codes `NDII-XXXX-XXXX`, balances atomic `DECRBY` (no double-spend). Upstash REST = command-array POST (`['DECRBY', key, amt]`); **`HGETALL` returns a flat `[k,v,k,v]` array** — parse manually, not as an object.
-- `src/lib/orders.ts` + `/api/orders/record`: durable order ledger in Redis (best-effort, never blocks a payment).
+### Gift cards + order ledger (Postgres)
+- `src/lib/giftcard.ts`: codes `NDII-XXXX-XXXX`, balances in `gift_cards`. Redemption is a conditional `UPDATE … WHERE balance >= amount` (atomic, no double-spend) with an audit row in `gift_card_redemptions`.
+- `src/lib/orders.ts`: a pending order is an `orders` row with `status='pending'` (written by `/api/paystack/initialize`); `finalizeOrder()` flips it to `'paid'` (shared by `/api/orders/record` + the Paystack webhook). Ledger writes are best-effort, never block a payment.
 - `/gift-cards` page: buy → Paystack → reveal code on screen (virtual only; physical not built). Checkout applies a code to deduct from the total; Paystack charges the remainder, or nothing if fully covered (button then reads "Complete Transaction"). Delivery form stays required — we still ship physical decants.
 - **Gift-card delivery gap (not built)**: the card is created only via the redirect callback (client `sessionStorage`). If the buyer closes the tab after paying, no card is issued and no email goes out — money taken, no code. Intended fix: on `charge.success` the webhook should issue the card AND email the code to the buyer ("once the paystack is a success, it sends an email to the user"). Email provider is not wired up yet — that's the blocker.
 
 ### Admin dashboard (`/admin`)
-- Auth: shared `ADMIN_PASSWORD` env → signed HTTP-only cookie (`ndiidii_admin`, 7-day HMAC keyed on the password, so changing the password invalidates every session). No per-person accounts — Supabase is the path later if the client wants separate logins. Leave `ADMIN_PASSWORD` unset to lock everyone out.
+- Auth: shared `ADMIN_PASSWORD` env → signed HTTP-only cookie (`ndiidii_admin`, 7-day HMAC keyed on the password, so changing the password invalidates every session). No per-person admin accounts yet — Better Auth (already wired for the storefront) is the path if the client wants separate logins. Leave `ADMIN_PASSWORD` unset to lock everyone out.
 - `/admin/products` is the only live section (list/search/edit/add/delete). Blogs / Orders / Discounts are sidebar placeholders (deferred).
-- Reads/writes the RAW sheet via `src/lib/admin-sheet.ts` (same service account). Writes use `valueInputOption: RAW` so a name like "9PM" is not parsed into a time by Sheets. After a write, `revalidateTag('catalog', { expire: 0 })` makes the site re-read immediately.
-- Products admin shows ALL rows — unsellable ones too (the shop hides them via `isSellablePerfume`; the admin must be able to fix them). Delete = clear the row's cells (the blank row stays in the sheet; `readTab` drops blank rows). Tier/Category are `<select>`s; Gender is free text (sheet wording varies).
+- Reads/writes Postgres via `src/lib/admin-db.ts` (Drizzle). Writes go through `src/lib/admin-coerce.ts` (field whitelist + type coercion — non-numeric tier/price become null, never NaN). After a write, `revalidateTag('catalog', { expire: 0 })` makes the site re-read immediately.
+- Products admin shows ALL rows — unsellable ones too (the shop hides them via `isSellablePerfume`; the admin must be able to fix them). Tier/Category are `<select>`s; Gender is free text.
 - Oils have no editable Image field (copyright — oils never render images; `mapOils` nulls `imageUrl`).
 - Route groups: storefront moved into `src/app/(store)/` (URLs unchanged), root layout is chrome-free, so `/admin/*` has no storefront header/footer. `(store)/not-found.tsx` = branded 404 with chrome; root `not-found.tsx` = bare fallback for admin/unmatched paths.
 - Login page lives OUTSIDE `(dashboard)` so the auth gate can't redirect-loop on itself.
@@ -91,10 +90,10 @@ Next.js 16 storefront. Google Sheet is the catalog (no DB). Repo is Cyriacus's f
 
 ### Database (Postgres + Drizzle — catalog migrated, sheet is now seed-only)
 - DIY backend (no Supabase). Plan: `docs/BACKEND-MIGRATION-PLAN.md`. Local dev = PostgreSQL 18 (choco), `ndiidii` DB, `DATABASE_URL` in `.env` (gitignored).
-- `src/db/schema.ts` (8 tables: perfumes, oils, curated_sets, curated_slots, orders, order_items, gift_cards, gift_card_redemptions) + `src/db/index.ts` (lazy `getDb()`); migrations in `drizzle/`. Scripts: `npm run db:generate` / `db:migrate` / `db:studio`.
+- `src/db/schema.ts` (12 tables: perfumes, oils, curated_sets, curated_slots, orders, order_items, gift_cards, gift_card_redemptions + Better Auth `user`/`session`/`account`/`verification`) + `src/db/index.ts` (lazy `getDb()`); migrations in `drizzle/`. Scripts: `npm run db:generate` / `db:migrate` / `db:studio`.
 - **`catalog.ts` now reads Postgres** — same public getters, same `use cache` + `cacheTag('catalog')` + 5-min revalidate + static-PDP contract. Admin reads/writes Postgres via `src/lib/admin-db.ts` (replaces the deleted `admin-sheet.ts`). `snapshot.ts` deleted (the sheet-fallback is obsolete).
 - **The Google Sheet is now a SEED source only.** `scripts/import-catalog.ts` reads it read-only and re-imports products + curated sets (`TRUNCATE … RESTART IDENTITY` first, so re-imports reset ids). The enrichment scripts (`scripts/write-*.mjs`, `merge-into-sheet.mjs`) and `apps-script/sync-on-edit.gs` are now obsolete — the admin dashboard is the editor.
-- Remaining: Better Auth `users`/`session`/`account`/`verification` (phase 2); migrate gift cards + orders off Redis, then delete Redis (phase 5); server-side cart (phase 6). VPS deploy adds `npm run db:migrate` before `pm2 restart ndiidii`.
+- Done: catalog in Postgres, Better Auth (register/login + Google-ready), storefront `/login` + `/account`, orders + gift cards off Redis. Remaining: retire the enrichment scripts (phase 4); server-side cart + order history (phase 6); email provider for verification/reset + gift-card delivery (phase 7). VPS deploy adds `npm run db:migrate` before `pm2 restart ndiidii`.
 
 ### Conventions
 - Keep commit messages SHORT (user asks every time). **Ask before every `git push`** — never push autonomously.
@@ -109,22 +108,8 @@ Next.js 16 storefront. Google Sheet is the catalog (no DB). Repo is Cyriacus's f
 - Don't reintroduce a catch-all for placeholder pages; a 200 on a dead URL is a soft 404.
 - **Deleting or renaming a route file breaks the next `next build`** ("Cannot find module '../../src/app/[...x]/page.js'" from `.next/types/validator.ts`) because the dev server's generated route types are stale and `tsconfig` includes `.next/types`. Fix: `rm -rf .next/types`, hit the dev server once so it regenerates, rebuild.
 
-### Catalog snapshot (Redis) — where the fallback actually lives
-- `src/lib/snapshot.ts` dual-writes every successful sheet read: Upstash Redis key
-  `catalog:snapshot` when `KV_REST_API_URL` + `KV_REST_API_TOKEN` are set, plus
-  `data/catalog-snapshot.json` locally. **On Vercel the local write silently fails
-  (read-only FS), so Redis is the real store there.**
-- Read order: in-process `memoryCache` → Redis → local file. Redis/disk failures
-  are swallowed on purpose — a snapshot write must never break a page.
-- Verified live (Oct 2026): `PING` → PONG, `catalog:snapshot` ≈ 858KB,
-  `DBSIZE` = 16 keys. Same instance holds gift-card balances + the order ledger.
-- **Size watch:** 838KB raw → 144KB gzipped (17%). Upstash REST has a 1MB default
-  request cap and a failed `SET` is silent, so gzip+base64 before `SET` (gunzip on
-  read, fall back to the plain key) when the catalog outgrows it.
-- Unverified: whether the **Vercel project** carries those two env vars. They're in
-  the local `.env` (which is what wrote the key above). No `.vercel` dir and no
-  `vercel` CLI on this machine — check the dashboard before trusting the fallback
-  in prod.
+### Catalog snapshot (Redis) — removed
+- `snapshot.ts` was deleted; the catalog reads Postgres directly (see "Database" section). No Redis fallback.
 
 ### Performance: page weight (Oct 2026 — done, and what is still deferred)
 The catalog is `use cache`d with a 5-min window + `/api/revalidate`, so server

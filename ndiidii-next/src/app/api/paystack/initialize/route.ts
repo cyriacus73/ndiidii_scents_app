@@ -20,7 +20,7 @@ interface Delivery {
  * Body: { email, cart: { sets, bottles, discovery }, delivery, giftCode? }
  *
  * Prices are NOT accepted from the client. The cart is repriced from the
- * catalog here (`lib/pricing.ts`), a pending order is parked in Redis under the
+ * catalog here (`lib/pricing.ts`), a pending order is parked in Postgres under the
  * new reference, and only the server-computed total is charged. `orders/record`
  * later reads that pending order back instead of trusting the browser.
  *
@@ -92,8 +92,7 @@ export async function POST(req: NextRequest) {
   const amountNaira = Math.max(0, quote.grandTotal - giftCredit);
   const method = giftCredit > 0 ? (amountNaira > 0 ? 'mixed' : 'giftcard') : 'paystack';
 
-  // Park what we priced. Best-effort: without Redis we fall back to the old
-  // behaviour where the browser supplies the summary at callback time.
+  // Park what we priced (best-effort — a DB write failure must never block a payment).
   if (ledgerConfigured()) {
     try {
       await savePendingOrder({

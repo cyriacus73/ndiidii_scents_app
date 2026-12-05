@@ -20,7 +20,7 @@ CSS (`src/styles/`), the same components, the same copy (`src/config/site.ts`).
 - Shop + all products (perfumes & oils, filter/sort, product pages)
 - Collection builder (perfume sets per tier, oil sets)
 - Discovery sets (AI-generated, served from the "CDS - AI" tab)
-- Gift cards (virtual codes, Upstash KV balances)
+- Gift cards (virtual codes, Postgres balances)
 - Payments (Paystack redirect + webhook, VAT, order ledger)
 
 **Not built yet** (standard e-commerce features, deferred)
@@ -311,34 +311,11 @@ if the PNGs get supplied, drop them into `public/brands/` and nothing else chang
 A 200 for a URL that doesn't exist is also a soft 404 for crawlers. If a
 placeholder page is ever wanted again, add it as a real route, not a catch-all.
 
-## Catalog snapshot (Redis / Vercel KV)
+## Catalog snapshot (removed — now Postgres)
 
-The site never has a database — the Google Sheet is the truth. But a sheet read
-can fail (revoked service account, Google outage, network), and an empty
-catalogue would take the storefront down. So every successful read is persisted
-as the **last good snapshot** and served instead when the live read throws: the
-site goes slightly stale rather than blank.
-
-- Storage: `data/catalog-snapshot.json` locally, and Upstash Redis
-  (`catalog:snapshot`) whenever `KV_REST_API_URL` + `KV_REST_API_TOKEN` are set.
-  On Vercel the filesystem is read-only, so Redis is the real store there.
-- Read order: in-process cache → Redis → local file.
-- `saveSnapshot` sets the in-process cache first, then writes Redis, then the
-  file; Redis and disk failures are both swallowed, because a page must never
-  break over a cache write.
-- Same Upstash instance holds gift-card balances and the order ledger (16 keys
-  currently), so it is load-bearing — see `src/lib/giftcard.ts`, `src/lib/orders.ts`.
-
-**Size watch:** the snapshot is ~838KB raw and **144KB gzipped (17%)**. Upstash
-REST requests have a 1MB default cap, and a failed `SET` is silent, so past a
-certain catalogue size the snapshot would quietly stop being saved. Gzip +
-base64 before `SET` (and `gunzip` on read, falling back to the uncompressed value)
-is the fix when that day comes.
-
-**Vercel check:** the snapshot only reaches Redis in production if the Vercel
-project carries `KV_REST_API_URL` and `KV_REST_API_TOKEN`. Both are in the local
-`.env`; confirm them with `vercel env ls` before assuming the fallback works
-there.
+The catalog reads Postgres directly (`src/lib/catalog.ts` → Drizzle). The Google
+Sheet is a seed source only (`scripts/import-catalog.ts`). The old `snapshot.ts`
+Redis/disk fallback is deleted — there is no Redis dependency.
 
 ## Payments & gift cards
 

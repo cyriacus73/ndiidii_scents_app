@@ -79,6 +79,23 @@ Next.js 16 storefront. Google Sheet is the catalog (no DB). Repo is Cyriacus's f
 - `/gift-cards` page: buy → Paystack → reveal code on screen (virtual only; physical not built). Checkout applies a code to deduct from the total; Paystack charges the remainder, or nothing if fully covered (button then reads "Complete Transaction"). Delivery form stays required — we still ship physical decants.
 - **Gift-card delivery gap (not built)**: the card is created only via the redirect callback (client `sessionStorage`). If the buyer closes the tab after paying, no card is issued and no email goes out — money taken, no code. Intended fix: on `charge.success` the webhook should issue the card AND email the code to the buyer ("once the paystack is a success, it sends an email to the user"). Email provider is not wired up yet — that's the blocker.
 
+### Admin dashboard (`/admin`)
+- Auth: shared `ADMIN_PASSWORD` env → signed HTTP-only cookie (`ndiidii_admin`, 7-day HMAC keyed on the password, so changing the password invalidates every session). No per-person accounts — Supabase is the path later if the client wants separate logins. Leave `ADMIN_PASSWORD` unset to lock everyone out.
+- `/admin/products` is the only live section (list/search/edit/add/delete). Blogs / Orders / Discounts are sidebar placeholders (deferred).
+- Reads/writes the RAW sheet via `src/lib/admin-sheet.ts` (same service account). Writes use `valueInputOption: RAW` so a name like "9PM" is not parsed into a time by Sheets. After a write, `revalidateTag('catalog', { expire: 0 })` makes the site re-read immediately.
+- Products admin shows ALL rows — unsellable ones too (the shop hides them via `isSellablePerfume`; the admin must be able to fix them). Delete = clear the row's cells (the blank row stays in the sheet; `readTab` drops blank rows). Tier/Category are `<select>`s; Gender is free text (sheet wording varies).
+- Oils have no editable Image field (copyright — oils never render images; `mapOils` nulls `imageUrl`).
+- Route groups: storefront moved into `src/app/(store)/` (URLs unchanged), root layout is chrome-free, so `/admin/*` has no storefront header/footer. `(store)/not-found.tsx` = branded 404 with chrome; root `not-found.tsx` = bare fallback for admin/unmatched paths.
+- Login page lives OUTSIDE `(dashboard)` so the auth gate can't redirect-loop on itself.
+- **`instant = false` is required on `admin/(dashboard)/layout.tsx`**: `verifySession()` reads `cookies()` at the layout's top level, which under `cacheComponents: true` throws "runtime data during prerendering" without it (same as `/checkout`). Don't remove it to "make admin fast" — it's a blocking auth gate, not a perf opt-out.
+
+### Database (Postgres + Drizzle — catalog migrated, sheet is now seed-only)
+- DIY backend (no Supabase). Plan: `docs/BACKEND-MIGRATION-PLAN.md`. Local dev = PostgreSQL 18 (choco), `ndiidii` DB, `DATABASE_URL` in `.env` (gitignored).
+- `src/db/schema.ts` (8 tables: perfumes, oils, curated_sets, curated_slots, orders, order_items, gift_cards, gift_card_redemptions) + `src/db/index.ts` (lazy `getDb()`); migrations in `drizzle/`. Scripts: `npm run db:generate` / `db:migrate` / `db:studio`.
+- **`catalog.ts` now reads Postgres** — same public getters, same `use cache` + `cacheTag('catalog')` + 5-min revalidate + static-PDP contract. Admin reads/writes Postgres via `src/lib/admin-db.ts` (replaces the deleted `admin-sheet.ts`). `snapshot.ts` deleted (the sheet-fallback is obsolete).
+- **The Google Sheet is now a SEED source only.** `scripts/import-catalog.ts` reads it read-only and re-imports products + curated sets (`TRUNCATE … RESTART IDENTITY` first, so re-imports reset ids). The enrichment scripts (`scripts/write-*.mjs`, `merge-into-sheet.mjs`) and `apps-script/sync-on-edit.gs` are now obsolete — the admin dashboard is the editor.
+- Remaining: Better Auth `users`/`session`/`account`/`verification` (phase 2); migrate gift cards + orders off Redis, then delete Redis (phase 5); server-side cart (phase 6). VPS deploy adds `npm run db:migrate` before `pm2 restart ndiidii`.
+
 ### Conventions
 - Keep commit messages SHORT (user asks every time). **Ask before every `git push`** — never push autonomously.
 - **Ask before committing to `main` or merging `dev`→`main`.** Work lands on `dev`; the user tests first, then says merge. (Learned the hard way — merged a 1,681-page prerender change straight to `main` without asking.)

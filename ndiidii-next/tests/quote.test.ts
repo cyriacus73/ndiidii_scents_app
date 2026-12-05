@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { totalsOf } from '../src/lib/quote';
+
+const line = (qty: number, price: number) => ({ label: 'Perfume set', detail: 'Tier 1', qty, price });
+
+test('totalsOf: empty cart → all zero', () => {
+  assert.deepEqual(totalsOf([]), { subtotal: 0, shipping: 0, vat: 0, grandTotal: 0, itemCount: 0 });
+});
+
+test('totalsOf: below threshold charges ₦2,500 shipping + 7.5% VAT on (subtotal+shipping)', () => {
+  const t = totalsOf([line(1, 50000)]);
+  assert.equal(t.subtotal, 50000);
+  assert.equal(t.shipping, 2500);
+  assert.equal(t.vat, Math.round(52500 * 0.075)); // 3938
+  assert.equal(t.grandTotal, 52500 + Math.round(52500 * 0.075));
+});
+
+test('totalsOf: free shipping at ₦150,000', () => {
+  const t = totalsOf([line(3, 50000)]); // 150000
+  assert.equal(t.subtotal, 150000);
+  assert.equal(t.shipping, 0);
+  assert.equal(t.vat, Math.round(150000 * 0.075)); // 11250
+  assert.equal(t.grandTotal, 150000 + Math.round(150000 * 0.075));
+});
+
+test('totalsOf: just below threshold still charges shipping', () => {
+  const t = totalsOf([line(1, 149999)]);
+  assert.equal(t.shipping, 2500);
+});
+
+test('totalsOf: itemCount sums quantities', () => {
+  const t = totalsOf([line(2, 1000), line(3, 2000)]);
+  assert.equal(t.subtotal, 8000);
+  assert.equal(t.itemCount, 5);
+});

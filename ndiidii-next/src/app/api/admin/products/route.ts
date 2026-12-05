@@ -9,43 +9,10 @@ import {
   updateOil,
   updatePerfume,
 } from '@/lib/admin-db';
+import { coercePerfume, coerceOil } from '@/lib/admin-coerce';
 
 const denied = NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 const bad = (msg: string) => NextResponse.json({ error: msg }, { status: 400 });
-
-const PERFUME_TEXT = ['name', 'brand', 'gender', 'imageUrl', 'scentProfile', 'inspiredBy', 'topNotes', 'heartNotes', 'baseNotes', 'season', 'occasion', 'description'] as const;
-const PERFUME_INT = ['tier', 'bottlePrice'] as const;
-const OIL_TEXT = ['name', 'brand', 'gender', 'category'] as const;
-
-const toStr = (v: unknown): string | null =>
-  typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
-const toName = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
-const toInt = (v: unknown): number | null =>
-  v === '' || v === null || v === undefined ? null : Math.round(Number(v));
-const toStock = (v: unknown): number =>
-  v === '' || v === null || v === undefined ? 0 : Math.max(0, Math.round(Number(v) || 0));
-
-/** Whitelist + coerce a perfume fields object from an untrusted JSON body. */
-function coercePerfume(raw: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const k of PERFUME_TEXT) {
-    if (k in raw) out[k] = k === 'name' ? toName(raw[k]) : toStr(raw[k]);
-  }
-  for (const k of PERFUME_INT) {
-    if (k in raw) out[k] = toInt(raw[k]);
-  }
-  if ('stock' in raw) out.stock = toStock(raw.stock);
-  return out;
-}
-
-function coerceOil(raw: Record<string, unknown>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const k of OIL_TEXT) {
-    if (k in raw) out[k] = k === 'name' ? toName(raw[k]) : toStr(raw[k]);
-  }
-  if ('stock' in raw) out.stock = toStock(raw.stock);
-  return out;
-}
 
 const revalidate = () => revalidateTag('catalog', { expire: 0 });
 

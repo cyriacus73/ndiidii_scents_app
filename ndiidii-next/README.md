@@ -65,79 +65,21 @@ Without sheet credentials the pages still render — the catalog is just empty
 5. `GOOGLE_SHEET_ID` is the long id in the sheet's URL (`/spreadsheets/d/<THIS>/edit`).
 6. `PERFUME_TAB` / `OIL_TAB` must match the tab names at the bottom of the sheet exactly.
 
-### 2. Instant updates when she edits the sheet
-Paste `apps-script/sync-on-edit.gs` into the sheet (Extensions → Apps Script) and
-follow the comment at the top. It needs the site on a public URL, so do this once
-deployed. Until then the 5-minute revalidate covers it.
+### 2. Catalog edits live in the admin dashboard
+Products are edited in Postgres via `/admin` — no sheet edits and no Apps Script
+trigger. The Google Sheet is now a read-only seed source (`scripts/import-catalog.ts`).
 
-## Image pipeline
+## Image pipeline — retired
 
-The repo includes a standalone image pipeline that keeps the sheet’s Image column
-filled without manual work:
+The image pipeline and catalog-enrichment scripts were removed. Images are edited
+directly in the admin dashboard (`image_url` per perfume); oils never render images
+(copyright).
 
-- `scripts/scrape-suppliers.mjs` — scrapes non-Shopify fragrance retailers
-- `scripts/scrape-suppliers-shopify.mjs` — fetches Shopify `products.json` feeds
-- `scripts/match.mjs` — normalizes titles and matches supplier images to sheet rows; outputs `data/match-map.json`
-- `scripts/upload-cloudinary.mjs` — uploads matched images to Cloudinary; outputs `data/upload-map.json`
-- `scripts/write-images.mjs` — writes Cloudinary URLs back to both **Perfumes** and **Perfume Oils** tabs
+## Catalog enrichment — retired
 
-Name normalization collapses variant tokens like `La Fede`, `Eau de Parfum`, `100ml`, brackets, and punctuation so near-identical titles resolve to confident matches.
-
-## Catalog enrichment (metadata backfill)
-
-The sheet’s descriptive columns (`inspired by`, note pyramid, `season`, `occasion`,
-`gender`, `scent profile`) go stale faster than images do. The tooling below fills
-them without touching price or image columns.
-
-```bash
-node scripts/list-perfume-gaps.mjs        # who is missing what → data/perfume-gaps.json
-node scripts/derive-scent-profiles.mjs     # derives scent profile from each row's own notes
-node scripts/write-perfume-batch.mjs data/batch_N.json   # idempotent writer
-```
-
-- `scripts/list-perfume-gaps.mjs` — reads the live tab and writes `data/perfume-gaps.json`
-  (`{row, brand, name, missing[], gapCount}`), sorted by row.
-- `scripts/derive-scent-profiles.mjs` — for rows whose **only** gap is `scent profile`,
-  derives the family from the notes already in the sheet (position-weighted: top ×1,
-  heart ×2, base ×2), collapsed to a conventional two-family label (`Amber Woody`,
-  `Fruity Gourmand`, `Woody Oud`). No external lookup, no invention — it only reads
-  colours the sheet already contains. `--dry` previews without writing.
-- `scripts/write-perfume-batch.mjs <file>` — matches rows by `(brand, name)`, writes
-  **only** currently-blank cells, and reports every write. Safe to re-run.
-
-Batch file shape (one object per product; empty strings are skipped):
-
-```json
-[{
-  "brand": "Swiss Arabian",
-  "name": "Shaghaf Oud Tonka",
-  "inspired_by": "BDK Parfums Velvet Tonka",
-  "top_notes": "Almond",
-  "heart_notes": "Cinnamon, Tunisian Orange Blossom, Turkish Rose",
-  "base_notes": "Tonka Bean, Vanilla, Amberwood",
-  "season": "Autumn and Winter",
-  "occasion": "Evening wear, date nights, cool weather",
-  "gender": "Unisex",
-  "scent_profile": "Amber Gourmand",
-  "confidence": "high",
-  "sources": ["https://…"],
-  "flags": ""
-}]
-```
-
-Editorial rules used for these fills — keep them if you add more:
-
-- `season` is written with commas and `and` (`Spring and Summer`, `Autumn and Winter`).
-- When sources disagree, take the value the **majority** of independent sources support
-  and note the split in `flags`. If no majority exists, leave the field blank.
-- Never invent notes. Blank is the correct answer when nothing reliable was found.
-- Record `confidence` (`high` / `medium` / `low`) and `sources` on every row for audit.
-- `inspired by` is only filled when a source explicitly says clone / dupe / inspired-by.
-  Many catalogue houses (Swiss Arabian, Sapil, Hekayat Attar, Gulf Orchid, Zimaya) sell
-  original compositions — those stay blank on purpose.
-
-`data/FILL-GUIDE.md` is the hand-off version of this workflow (schema + commands),
-written so research can be sourced elsewhere and pasted back as a batch file.
+Descriptive columns (`inspired by`, notes, `season`, `occasion`, `gender`,
+`scent profile`) are edited in the admin dashboard against Postgres, so the old
+gap-analysis / derivation / batch-writer scripts are gone.
 
 ## Shop filters
 
@@ -268,10 +210,8 @@ with the `.rsc` payloads), 15–20 minutes on this machine.
 | Make the whole catalogue static again | Requires a deploy | 15–20 min build |
 
 So edits look after themselves; **new products work but stay non-static until a
-redeploy.** Two things to know: the Apps Script trigger (`apps-script/sync-on-edit.gs`)
-is a manual one-time setup in her sheet — the committed file still has placeholder
-`API_URL`/`SYNC_SECRET`, so if it was never installed, edits fall back to the
-5-minute window. And new products becoming static needs a build, which grows with
+redeploy.** Admin writes call `revalidateTag('catalog', { expire: 0 })`, so edits
+appear immediately. New products becoming static needs a build, which grows with
 the catalogue (~3,000 products ≈ 30–40 min).
 
 **Deferred (not built, on purpose):** a Vercel Deploy Hook on a daily cron would
@@ -410,10 +350,7 @@ available.
 | Colours + fonts | `src/styles/tokens.css` |
 | Homepage / shop / PDP styles | `src/styles/home.css`, `shop.css`, `pdp.css` |
 | Components | `src/components/*` |
-| Image pipeline scripts | `scripts/*.mjs` — see `scripts/README.md` for the index |
-| Image pipeline data | `data/match-map.json`, `data/upload-map.json`, `data/supplier-scrape*.json` |
-| Enrichment scripts | `scripts/list-perfume-gaps.mjs`, `scripts/derive-scent-profiles.mjs`, `scripts/write-perfume-batch.mjs` |
-| Enrichment data | `data/perfume-gaps.json`, `data/batch_*.json`, `data/FILL-GUIDE.md` |
+| Seed/import script | `scripts/import-catalog.ts` |
 
 ## Switching out-of-scope pieces off
 

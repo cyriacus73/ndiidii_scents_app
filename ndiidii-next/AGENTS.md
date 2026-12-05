@@ -26,17 +26,13 @@ Next.js 16 storefront. Google Sheet is the catalog (no DB). Repo is Cyriacus's f
 - Catalog: Google Sheet, read server-side via `src/lib/sheets.ts` (`readTab`). Column 0 = ID (exposed as `row.first`, NOT in `row.cells`).
 - The curated tab's real name is `" Curated Discovery Sets"` (LEADING space). `resolveTab()` fuzzy-matches tab names from sheet metadata — use it, don't hardcode.
 - Product images rehosted on Cloudinary (cloud name `deejgpias`). `ProductImage` renders a bottle placeholder for missing images.
-- Image pipeline writes to **both** `Perfumes` and `Perfume Oils` tabs via `scripts/write-images.mjs`.
-- No user accounts. Cart is localStorage-backed (`src/lib/cart.tsx`).
+- Image URLs are edited in the admin dashboard (`image_url` per perfume); oils never render images (copyright).
+- User accounts via Better Auth (email/password, Google-ready). Cart is still localStorage-backed (`src/lib/cart.tsx`).
 - **Known catalog issue:** `getOils()` can return perfume data instead of oil data. `/oils/[slug]` currently falls back to `getPerfume()` for slugs that exist in the perfume tab but not the oils tab. This is a workaround; the root cause in `src/lib/catalog.ts` is flagged for debugging later.
 
-### Catalog metadata enrichment
-- `scripts/list-perfume-gaps.mjs` → `data/perfume-gaps.json`: every row missing ≥1 of the 8 descriptive fields, with row numbers.
-- `scripts/derive-scent-profiles.mjs`: fills `scent profile` **only** for rows whose sole gap is that field, derived from the sheet's own note pyramid (top ×1, heart ×2, base ×2, collapsed to a 2-family label). `--dry` to preview. This is the cheapest win — run it before any web research.
-- `scripts/write-perfume-batch.mjs data/batch_N.json`: idempotent writer. Matches on `(brand, name)`, fills blanks only, never overwrites.
-- **Duplicate rows exist.** The same `(brand, name)` can appear twice (e.g. `French Avenue | Amber Empire` at rows 814 and 936). The writer must fill *every* match — an earlier version keyed a Map by name and silently only updated the last one. Keep the array-of-matches behaviour.
-- Column writes use `'Tab'!E123`-style ranges; per-cell `batchUpdate` is reliable, whole-row writes are not.
-- Batch JSON carries `confidence` + `sources` + `flags` per row for audit; empty strings are skipped.
+### Catalog metadata — edited in the admin dashboard
+Descriptive columns are edited against Postgres via `/admin`; the sheet-enrichment
+scripts (`list-perfume-gaps`, `derive-scent-profiles`, `write-perfume-batch`) are removed.
 
 ### Researching the metadata (what actually works)
 - `web_search` / `web_extract` are Nous-managed and **fail without portal credits**. Do not assume they work.

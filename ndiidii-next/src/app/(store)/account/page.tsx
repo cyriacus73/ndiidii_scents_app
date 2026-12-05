@@ -8,6 +8,10 @@ import type { AccountAddress, AccountOrder } from './types';
 
 export const metadata = { title: 'Account — Ndiidii Scents' };
 
+// The account page reads the session (cookies) + per-user DB data, so it can't
+// prerender — same `instant = false` the admin dashboard layout needs.
+export const instant = false;
+
 export default async function AccountPage() {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session) redirect('/login');

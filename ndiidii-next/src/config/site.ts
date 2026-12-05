@@ -10,7 +10,7 @@
 export const FEATURES = {
   subscription: true, // nav link + "Never Run Out of Signature" section + footer link
   wishlist: false, // hearts on product cards, header heart, footer link
-  account: false, // header account icon, footer "My Orders / Account" links
+  account: true, // header account icon, footer "My Orders / Account" links
   guide: true, // nav link + footer link
   affiliate: true, // footer link
   requestPerfume: true, // footer link

@@ -12,6 +12,7 @@ import '@/styles/search.css';
 import '@/styles/discovery.css';
 import '@/styles/giftcards.css';
 import '@/styles/pages.css';
+import '@/styles/auth.css';
 
 const amiri = Amiri({
   subsets: ['latin'],

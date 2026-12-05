@@ -8,6 +8,13 @@
       "when": 1796490073577,
       "tag": "0000_colorful_guardian",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796501050523,
+      "tag": "0001_lovely_doctor_doom",
+      "breakpoints": true
     }
   ]
 }

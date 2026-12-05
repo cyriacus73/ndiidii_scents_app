@@ -10,9 +10,11 @@
     "deploy:cpanel": "node scripts/deploy-cpanel.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
+    "better-auth": "^1.7.29",
     "cloudinary": "^2.11.0",
     "drizzle-orm": "^0.45.4",
     "googleapis": "^185.0.0",

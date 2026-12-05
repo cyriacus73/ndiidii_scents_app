@@ -12,11 +12,6 @@ import '@/styles/search.css';
 import '@/styles/discovery.css';
 import '@/styles/giftcards.css';
 import '@/styles/pages.css';
-import Header from '@/components/Header';
-import Footer from '@/components/Footer';
-import AnnouncementBar from '@/components/AnnouncementBar';
-import { CartProvider } from '@/lib/cart';
-import { Suspense } from 'react';
 
 const amiri = Amiri({
   subsets: ['latin'],
@@ -48,19 +43,15 @@ export const metadata: Metadata = {
   manifest: '/site.webmanifest',
 };
 
+/**
+ * Root layout: fonts + global CSS only. Storefront chrome (header, footer,
+ * cart) lives in `(store)/layout.tsx`; the admin dashboard has its own shell in
+ * `admin/(dashboard)/layout.tsx`, so neither leaks into the other.
+ */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${amiri.variable} ${manrope.variable}`}>
-      <body>
-        <CartProvider>
-          <AnnouncementBar />
-          <Suspense fallback={null}>
-            <Header />
-          </Suspense>
-          <main>{children}</main>
-          <Footer />
-        </CartProvider>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

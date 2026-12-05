@@ -7,7 +7,7 @@
  * unchanged: the browser posts only a reference — items, totals and the
  * gift-card portion all come from the server-priced row, never from the client.
  */
-import { desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { getDb } from '../db';
 import { orders, orderItems } from '../db/schema';
 import { totalsOf, type QuoteLine } from './quote';
@@ -37,6 +37,7 @@ export interface PendingOrder {
   ref: string;
   at: string;
   email: string;
+  userId?: string; // Better Auth user, when the customer is logged in at checkout
   lines: QuoteLine[];
   total: number;
   grandTotal: number;
@@ -54,6 +55,7 @@ export async function savePendingOrder(order: PendingOrder): Promise<void> {
     .values({
       ref: order.ref,
       email: order.email,
+      userId: order.userId ?? null,
       status: 'pending',
       method: order.method,
       subtotal: t.subtotal,
@@ -177,9 +179,8 @@ export async function getOrder(ref: string): Promise<OrderRecord | null> {
   return toRecord(rows[0], items);
 }
 
-/** Fetch recent orders (most recent first). */
-export async function listOrders(limit = 50): Promise<OrderRecord[]> {
-  const rows = await getDb().select().from(orders).orderBy(desc(orders.createdAt)).limit(limit);
+/** Hydrate order rows with their items, batched (one query for all). */
+async function hydrateMany(rows: OrderRow[]): Promise<OrderRecord[]> {
   if (rows.length === 0) return [];
   const items = await getDb()
     .select()
@@ -193,4 +194,21 @@ export async function listOrders(limit = 50): Promise<OrderRecord[]> {
     byOrder.set(it.orderId, list);
   }
   return rows.map((r) => toRecord(r, byOrder.get(r.id) ?? []));
+}
+
+/** Fetch recent orders (most recent first). */
+export async function listOrders(limit = 50): Promise<OrderRecord[]> {
+  const rows = await getDb().select().from(orders).orderBy(desc(orders.createdAt)).limit(limit);
+  return hydrateMany(rows);
+}
+
+/** Paid orders for one logged-in user (pending/abandoned are hidden). */
+export async function listOrdersByUser(userId: string, limit = 50): Promise<OrderRecord[]> {
+  const rows = await getDb()
+    .select()
+    .from(orders)
+    .where(and(eq(orders.userId, userId), eq(orders.status, 'paid')))
+    .orderBy(desc(orders.createdAt))
+    .limit(limit);
+  return hydrateMany(rows);
 }

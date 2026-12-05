@@ -15,6 +15,13 @@
       "when": 1796501050523,
       "tag": "0001_lovely_doctor_doom",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796506391997,
+      "tag": "0002_third_shadowcat",
+      "breakpoints": true
     }
   ]
 }

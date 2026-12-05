@@ -1,0 +1,153 @@
+/* Account page (profile, order history, addresses). */
+
+.account {
+  padding-block: 56px 80px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 760px;
+}
+
+.account__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.account__head .eyebrow {
+  color: var(--oxblood);
+}
+.account__head h1 {
+  font-size: 34px;
+}
+.account__email {
+  color: var(--slate);
+  font-size: 14px;
+}
+
+.account__section {
+  border: 1px solid var(--line-light);
+  border-radius: 14px;
+  padding: 24px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.account__section h2 {
+  font-size: 18px;
+}
+.account__section h3 {
+  font-size: 15px;
+}
+
+.account__empty {
+  color: var(--slate);
+  font-size: 14px;
+}
+
+.account__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.account__row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.account__row dt {
+  color: var(--slate);
+}
+.account__row dd {
+  font-weight: 600;
+}
+
+.account__form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.account__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.account__actions {
+  display: flex;
+  gap: 10px;
+}
+
+.account__orders {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.order {
+  border: 1px solid var(--line-light);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+.order__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.order__date {
+  color: var(--slate);
+}
+.order__total {
+  font-weight: 700;
+}
+.order__items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+.order__items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account__addresses {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.address {
+  border: 1px solid var(--line-light);
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.address__name {
+  font-weight: 600;
+  font-size: 14px;
+}
+.address__name span {
+  font-weight: 400;
+  color: var(--slate);
+}
+.address__line {
+  font-size: 13px;
+}
+.address__notes {
+  font-size: 12px;
+  color: var(--slate);
+}
+.address__actions {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+@media (max-width: 560px) {
+  .account__grid {
+    grid-template-columns: 1fr;
+  }
+}

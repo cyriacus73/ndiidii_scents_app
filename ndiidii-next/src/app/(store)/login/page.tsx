@@ -23,6 +23,12 @@ export default function LoginPage() {
           ? await authClient.signUp.email({ email, password, name })
           : await authClient.signIn.email({ email, password });
       if (res.error) throw new Error(res.error.message ?? 'Something went wrong');
+      if (mode === 'signup') {
+        // Clear the entries so a returning visitor starts from a blank form.
+        setName('');
+        setEmail('');
+        setPassword('');
+      }
       router.push('/account');
       router.refresh();
     } catch (err) {

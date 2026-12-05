@@ -2,8 +2,20 @@
 
 import { useRouter } from 'next/navigation';
 import { authClient } from '@/lib/auth-client';
+import ProfileSection from './ProfileSection';
+import OrdersSection from './OrdersSection';
+import AddressBook from './AddressBook';
+import type { AccountUser, AccountOrder, AccountAddress } from './types';
 
-export default function AccountClient({ name, email }: { name: string; email: string }) {
+export default function AccountClient({
+  user,
+  orders,
+  addresses,
+}: {
+  user: AccountUser;
+  orders: AccountOrder[];
+  addresses: AccountAddress[];
+}) {
   const router = useRouter();
 
   async function signOut() {
@@ -13,15 +25,20 @@ export default function AccountClient({ name, email }: { name: string; email: st
   }
 
   return (
-    <div className="container auth">
-      <div className="auth__card">
-        <p className="eyebrow">Your account</p>
-        <h1 className="serif">{name || 'Account'}</h1>
-        <p className="auth__hint">{email}</p>
+    <div className="container account">
+      <header className="account__head">
+        <div>
+          <p className="eyebrow">Your account</p>
+          <h1 className="serif">{user.name || 'Account'}</h1>
+          <p className="account__email">{user.email}</p>
+        </div>
         <button className="btn btn--ghost-dark" onClick={signOut}>
           Sign out
         </button>
-      </div>
+      </header>
+      <ProfileSection user={user} />
+      <OrdersSection orders={orders} />
+      <AddressBook addresses={addresses} />
     </div>
   );
 }

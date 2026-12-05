@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/lib/auth';
 import { initializeTransaction, isLive } from '@/lib/paystack';
 import { quoteCart, PricingError } from '@/lib/pricing';
 import { savePendingOrder, isConfigured as ledgerConfigured } from '@/lib/orders';
@@ -92,6 +93,16 @@ export async function POST(req: NextRequest) {
   const amountNaira = Math.max(0, quote.grandTotal - giftCredit);
   const method = giftCredit > 0 ? (amountNaira > 0 ? 'mixed' : 'giftcard') : 'paystack';
 
+  // Link the order to the logged-in account when one exists (guest checkout
+  // otherwise). Best-effort — a failed lookup just means a guest order.
+  let userId: string | undefined;
+  try {
+    const session = await auth.api.getSession({ headers: req.headers });
+    userId = session?.user.id;
+  } catch {
+    /* guest */
+  }
+
   // Park what we priced (best-effort — a DB write failure must never block a payment).
   if (ledgerConfigured()) {
     try {
@@ -99,6 +110,7 @@ export async function POST(req: NextRequest) {
         ref: reference,
         at: new Date().toISOString(),
         email,
+        userId,
         lines: quote.lines,
         total: quote.grandTotal,
         grandTotal: quote.grandTotal,

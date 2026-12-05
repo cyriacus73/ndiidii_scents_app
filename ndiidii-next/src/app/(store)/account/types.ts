@@ -1,0 +1,28 @@
+export type AccountUser = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type AccountAddress = {
+  id: number;
+  name: string;
+  phone: string;
+  address: string;
+  city: string | null;
+  state: string | null;
+  notes: string | null;
+  createdAt: string;
+};
+
+export type AccountOrder = {
+  ref: string;
+  at: string;
+  displayDate: string;
+  email: string;
+  items: { name: string; qty: number; price: number }[];
+  amountCharged: number;
+  giftCard?: { code: string; amount: number };
+  total: number;
+  method: string;
+};

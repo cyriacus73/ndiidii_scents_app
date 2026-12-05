@@ -158,6 +158,28 @@ export const giftCardRedemptions = pgTable('gift_card_redemptions', {
 });
 
 /* ------------------------------------------------------------------ *
+ * Addresses (saved delivery details for a logged-in user)
+ * ------------------------------------------------------------------ */
+
+export const addresses = pgTable(
+  'addresses',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    phone: text('phone').notNull(),
+    address: text('address').notNull(),
+    city: text('city'),
+    state: text('state'),
+    notes: text('notes'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [index('addresses_user_idx').on(t.userId)],
+);
+
+/* ------------------------------------------------------------------ *
  * Auth (Better Auth) — snake_case columns, camelCase JS keys
  * Field names mirror @better-auth/core `get-tables.mjs` exactly.
  * ------------------------------------------------------------------ */

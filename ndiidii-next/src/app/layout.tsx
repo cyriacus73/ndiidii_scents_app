@@ -13,6 +13,7 @@ import '@/styles/discovery.css';
 import '@/styles/giftcards.css';
 import '@/styles/pages.css';
 import '@/styles/auth.css';
+import '@/styles/account.css';
 
 const amiri = Amiri({
   subsets: ['latin'],

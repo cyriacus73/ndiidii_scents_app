@@ -1,0 +1,157 @@
+import {
+  index,
+  integer,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+} from 'drizzle-orm/pg-core';
+
+/**
+ * Ndiidii Postgres schema (DIY backend, no Supabase).
+ *
+ * Mirrors the data model that currently lives in the Google Sheet plus the
+ * order/gift-card data currently in Redis. The sheet's "No" ID column is kept
+ * as `legacy_id` for import traceability only — the real keys are `slug`
+ * (products) and `ref` (orders), which is what the storefront already uses.
+ *
+ * `users` / `session` / `account` / `verification` are added by Better Auth in
+ * the auth increment (phase 2), not here.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Products
+ * ------------------------------------------------------------------ */
+
+export const perfumes = pgTable(
+  'perfumes',
+  {
+    id: serial('id').primaryKey(),
+    legacyId: integer('legacy_id'), // sheet "No" column, import traceability only
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    brand: text('brand'),
+    gender: text('gender'), // 'men' | 'women' | 'unisex' | null (parsed)
+    imageUrl: text('image_url'),
+    stock: integer('stock').notNull().default(0),
+    tier: integer('tier'), // 1 | 2 | 3 | null — null + no price = unsellable
+    bottlePrice: integer('bottle_price'), // full-bottle naira price, null = not sellable as bottle
+    scentProfile: text('scent_profile'),
+    inspiredBy: text('inspired_by'),
+    topNotes: text('top_notes'),
+    heartNotes: text('heart_notes'),
+    baseNotes: text('base_notes'),
+    season: text('season'),
+    occasion: text('occasion'),
+    description: text('description'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (t) => [index('perfumes_brand_idx').on(t.brand), index('perfumes_tier_idx').on(t.tier)],
+);
+
+export const oils = pgTable(
+  'oils',
+  {
+    id: serial('id').primaryKey(),
+    legacyId: integer('legacy_id'),
+    slug: text('slug').notNull().unique(),
+    name: text('name').notNull(),
+    brand: text('brand'),
+    gender: text('gender'), // 'men' | 'women' | 'unisex' | null
+    category: text('category'), // 'designer' | 'niche' | null
+    stock: integer('stock').notNull().default(0),
+    // Deliberately NO image column: oil photography is a copyright risk for the
+    // client, so an oil image cannot reach any surface. See PRODUCT-MODEL-v2.md.
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (t) => [index('oils_category_idx').on(t.category)],
+);
+
+/* ------------------------------------------------------------------ *
+ * Curated discovery sets (replaces the "CDS - AI" sheet tab)
+ * ------------------------------------------------------------------ */
+
+export const curatedSets = pgTable('curated_sets', {
+  id: serial('id').primaryKey(),
+  collection: text('collection').notNull(),
+  slug: text('slug').notNull().unique(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const curatedSlots = pgTable('curated_slots', {
+  id: serial('id').primaryKey(),
+  setId: integer('set_id')
+    .notNull()
+    .references(() => curatedSets.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(), // 0..3
+  scentProfile: text('scent_profile'),
+  description: text('description'),
+  perfumeName: text('perfume_name'), // "Perfume Option 1" text, kept for fidelity
+  perfumeId: integer('perfume_id').references(() => perfumes.id, { onDelete: 'set null' }),
+});
+
+/* ------------------------------------------------------------------ *
+ * Orders (replaces the Redis order ledger)
+ * ------------------------------------------------------------------ */
+
+export const orders = pgTable(
+  'orders',
+  {
+    id: serial('id').primaryKey(),
+    ref: text('ref').notNull().unique(), // Paystack reference / order ref
+    userId: text('user_id'), // FK to Better Auth users, added in the auth increment
+    email: text('email').notNull(),
+    status: text('status').notNull().default('paid'), // 'paid' | 'refunded'
+    method: text('method').notNull(), // 'paystack' | 'giftcard' | 'mixed'
+    subtotal: integer('subtotal').notNull().default(0),
+    shipping: integer('shipping').notNull().default(0),
+    vat: integer('vat').notNull().default(0),
+    giftCardCredit: integer('gift_card_credit').notNull().default(0),
+    grandTotal: integer('grand_total').notNull().default(0),
+    amountCharged: integer('amount_charged').notNull().default(0),
+    giftCardCode: text('gift_card_code'),
+    deliveryName: text('delivery_name'),
+    deliveryPhone: text('delivery_phone'),
+    deliveryAddress: text('delivery_address'),
+    deliveryCity: text('delivery_city'),
+    deliveryState: text('delivery_state'),
+    deliveryNotes: text('delivery_notes'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => [index('orders_email_idx').on(t.email), index('orders_created_idx').on(t.createdAt)],
+);
+
+export const orderItems = pgTable('order_items', {
+  id: serial('id').primaryKey(),
+  orderId: integer('order_id')
+    .notNull()
+    .references(() => orders.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(), // e.g. "Perfume set — Tier Two · 4 decants"
+  qty: integer('qty').notNull(),
+  price: integer('price').notNull(), // unit price, naira
+});
+
+/* ------------------------------------------------------------------ *
+ * Gift cards (replaces the Redis gc:* keys)
+ * ------------------------------------------------------------------ */
+
+export const giftCards = pgTable('gift_cards', {
+  id: serial('id').primaryKey(),
+  code: text('code').notNull().unique(),
+  balance: integer('balance').notNull(), // remaining naira
+  initial: integer('initial').notNull(),
+  note: text('note'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const giftCardRedemptions = pgTable('gift_card_redemptions', {
+  id: serial('id').primaryKey(),
+  code: text('code')
+    .notNull()
+    .references(() => giftCards.code, { onDelete: 'cascade' }),
+  amount: integer('amount').notNull(), // + redeem, - refund
+  orderRef: text('order_ref'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});

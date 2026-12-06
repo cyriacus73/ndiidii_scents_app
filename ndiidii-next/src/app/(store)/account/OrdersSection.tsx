@@ -10,72 +10,147 @@ const METHOD_LABEL: Record<string, string> = {
   mixed: 'Paystack + gift card',
 };
 
-function esc(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
-}
+/**
+ * Build a receipt PDF and download it straight to the device. jsPDF + the
+ * embedded Arial subset are dynamic-imported so neither ships in the initial
+ * bundle; the font is embedded because the standard PDF fonts can't render ₦.
+ */
+async function downloadReceipt(o: AccountOrder) {
+  const [{ jsPDF }, { RECEIPT_FONT_BASE64, RECEIPT_BOLD_BASE64 }] = await Promise.all([
+    import('jspdf'),
+    import('@/lib/receipt-fonts'),
+  ]);
 
-/** Open a self-contained, print-ready receipt in a new window and print it. */
-function printReceipt(o: AccountOrder) {
-  const w = window.open('', '_blank', 'width=720,height=900');
-  if (!w) return;
+  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  doc.addFileToVFS('receipt.ttf', RECEIPT_FONT_BASE64);
+  doc.addFont('receipt.ttf', 'Receipt', 'normal');
+  doc.addFileToVFS('receipt-bold.ttf', RECEIPT_BOLD_BASE64);
+  doc.addFont('receipt-bold.ttf', 'Receipt', 'bold');
 
-  const rows = o.items
-    .map(
-      (it) => `
-        <tr>
-          <td class="l">${it.qty} × ${esc(it.name)}</td>
-          <td class="r">${naira(it.qty * it.price)}</td>
-        </tr>`,
-    )
-    .join('');
+  const W = doc.internal.pageSize.getWidth();
+  const M = 44;
+  const CW = W - M * 2;
+  const OX: [number, number, number] = [163, 34, 59];
+  const INK: [number, number, number] = [10, 10, 10];
+  const SLATE: [number, number, number] = [90, 95, 99];
+  const LINE: [number, number, number] = [232, 230, 227];
 
+  let y = 60;
+
+  // Brand
+  doc.setFont('Receipt', 'bold');
+  doc.setFontSize(9);
+  doc.setTextColor(...OX);
+  doc.text('NDIIDII SCENTS', M, y);
+  y += 24;
+
+  // Title
+  doc.setFontSize(22);
+  doc.setTextColor(...INK);
+  doc.text('Receipt', M, y);
+  y += 24;
+
+  // Meta
+  doc.setFont('Receipt', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(...SLATE);
+  doc.text(`${o.displayDate}   ·   ${o.ref}`, M, y);
+  y += 18;
+
+  // Rule
+  doc.setDrawColor(...LINE);
+  doc.setLineWidth(1);
+  doc.line(M, y, W - M, y);
+  y += 18;
+
+  // Items
+  doc.setFontSize(10);
+  for (const it of o.items) {
+    const label = doc.splitTextToSize(`${it.qty} × ${it.name}`, CW - 110);
+    doc.setTextColor(...INK);
+    doc.text(label, M, y);
+    doc.text(naira(it.qty * it.price), W - M, y, { align: 'right' });
+    y += label.length * 13;
+  }
+  y += 14;
+
+  // Rule
+  doc.line(M, y, W - M, y);
+  y += 14;
+
+  // Totals
+  doc.setFontSize(10);
+  const rows: [string, string][] = [
+    ['Subtotal', naira(o.subtotal)],
+    ['Shipping', o.shipping === 0 ? 'Free' : naira(o.shipping)],
+    ['VAT (7.5%)', naira(o.vat)],
+  ];
+  if (o.giftCard) rows.push(['Gift card ' + o.giftCard.code, '-' + naira(o.giftCard.amount)]);
+  for (const [label, val] of rows) {
+    doc.setFont('Receipt', 'normal');
+    doc.setTextColor(...SLATE);
+    doc.text(label, M, y);
+    doc.setTextColor(...INK);
+    doc.text(val, W - M, y, { align: 'right' });
+    y += 16;
+  }
+
+  // Grand total
+  y += 2;
+  doc.setDrawColor(...INK);
+  doc.setLineWidth(1.2);
+  doc.line(M, y, W - M, y);
+  y += 18;
+  doc.setFont('Receipt', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(...INK);
+  doc.text('Total', M, y);
+  doc.text(naira(o.total), W - M, y, { align: 'right' });
+  y += 30;
+
+  // Delivery box
   const delivery = o.delivery
     ? [o.delivery.name, o.delivery.phone, o.delivery.address, o.delivery.city, o.delivery.state]
         .filter(Boolean)
         .join(' · ')
     : '';
+  if (delivery) {
+    const lines = doc.splitTextToSize(delivery, CW - 28);
+    const boxH = 28 + lines.length * 13;
+    doc.setDrawColor(...LINE);
+    doc.roundedRect(M, y, CW, boxH, 5, 5);
+    doc.setFont('Receipt', 'bold');
+    doc.setFontSize(7.5);
+    doc.setTextColor(...OX);
+    doc.text('DELIVER TO', M + 14, y + 16);
+    doc.setFont('Receipt', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(...INK);
+    doc.text(lines, M + 14, y + 30);
+    y += boxH + 12;
+  }
 
-  const html = `<!doctype html>
-<html><head><meta charset="utf-8"><title>Receipt ${esc(o.ref)}</title>
-<style>
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0a0a0a; margin: 0; padding: 36px; }
-  .brand { font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: #a3223b; margin: 0 0 6px; }
-  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 26px; margin: 0 0 24px; font-weight: 600; }
-  .meta { font-size: 13px; color: #5a5f63; margin: 0 0 18px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 18px; }
-  td { padding: 8px 0; border-bottom: 1px solid #e8e6e3; vertical-align: top; }
-  td.l { padding-right: 16px; }
-  td.r { text-align: right; white-space: nowrap; }
-  .totals { margin-left: auto; width: 260px; font-size: 14px; }
-  .totals div { display: flex; justify-content: space-between; padding: 5px 0; }
-  .totals .grand { border-top: 2px solid #0a0a0a; margin-top: 6px; padding-top: 10px; font-weight: 700; font-size: 16px; }
-  .box { border: 1px solid #e8e6e3; border-radius: 8px; padding: 12px 14px; font-size: 13px; margin-bottom: 12px; }
-  .box b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #a3223b; margin-bottom: 6px; }
-  .foot { margin-top: 30px; font-size: 12px; color: #5a5f63; text-align: center; }
-  @media print { body { padding: 0; } }
-</style></head><body>
-  <p class="brand">Ndiidii Scents</p>
-  <h1>Receipt</h1>
-  <p class="meta">${esc(o.displayDate)} · ${esc(o.ref)}</p>
-  <table>${rows}</table>
-  <div class="totals">
-    <div><span>Subtotal</span><span>${naira(o.subtotal)}</span></div>
-    <div><span>Shipping</span><span>${o.shipping === 0 ? 'Free' : naira(o.shipping)}</span></div>
-    <div><span>VAT (7.5%)</span><span>${naira(o.vat)}</span></div>
-    ${o.giftCard ? `<div><span>Gift card ${esc(o.giftCard.code)}</span><span>−${naira(o.giftCard.amount)}</span></div>` : ''}
-    <div class="grand"><span>Total</span><span>${naira(o.total)}</span></div>
-  </div>
-  ${delivery ? `<div class="box"><b>Deliver to</b>${esc(delivery)}</div>` : ''}
-  <div class="box"><b>Payment</b>${esc(METHOD_LABEL[o.method] ?? o.method)}</div>
-  <p class="foot">Thank you for shopping with Ndiidii Scents.</p>
-</body></html>`;
+  // Payment box
+  const payLabel = METHOD_LABEL[o.method] ?? o.method;
+  doc.setDrawColor(...LINE);
+  doc.roundedRect(M, y, CW, 40, 5, 5);
+  doc.setFont('Receipt', 'bold');
+  doc.setFontSize(7.5);
+  doc.setTextColor(...OX);
+  doc.text('PAYMENT', M + 14, y + 16);
+  doc.setFont('Receipt', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(...INK);
+  doc.text(payLabel, M + 14, y + 30);
+  y += 58;
 
-  w.document.write(html);
-  w.document.close();
-  w.focus();
-  // Give the new document a tick to render before invoking the print dialog.
-  setTimeout(() => w.print(), 150);
+  // Footer
+  doc.setFont('Receipt', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(...SLATE);
+  doc.text('Thank you for shopping with Ndiidii Scents.', W / 2, y, { align: 'center' });
+
+  doc.save(`receipt-${o.ref}.pdf`);
 }
 
 export default function OrdersSection({ orders }: { orders: AccountOrder[] }) {
@@ -143,8 +218,8 @@ export default function OrdersSection({ orders }: { orders: AccountOrder[] }) {
 
               <div className="order__foot">
                 <span className="order__method">Paid via {METHOD_LABEL[o.method] ?? o.method}</span>
-                <button className="btn btn--ghost-dark" onClick={() => printReceipt(o)}>
-                  Print receipt
+                <button className="btn btn--ghost-dark" onClick={() => downloadReceipt(o)}>
+                  Download receipt
                 </button>
               </div>
             </li>

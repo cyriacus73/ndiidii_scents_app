@@ -3,7 +3,8 @@ import { test, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { sql } from 'drizzle-orm';
 import { getDb, closeDb } from '../src/db';
-import { savePendingOrder, finalizeOrder, getOrder, listOrders, setOrderStatus } from '../src/lib/orders';
+import { savePendingOrder, finalizeOrder, getOrder, listOrders, setOrderStatus, refundOrder } from '../src/lib/orders';
+import { createGiftCard, getGiftCard, redeemGiftCard } from '../src/lib/giftcard';
 import { totalsOf } from '../src/lib/quote';
 
 // Point at the test DB (getDb is lazy).
@@ -26,7 +27,7 @@ const pending = (over: Partial<Parameters<typeof savePendingOrder>[0]> = {}) => 
 });
 
 beforeEach(async () => {
-  await getDb().execute(sql`TRUNCATE TABLE orders, order_items RESTART IDENTITY CASCADE`);
+  await getDb().execute(sql`TRUNCATE TABLE orders, order_items, gift_cards, gift_card_redemptions RESTART IDENTITY CASCADE`);
 });
 
 after(async () => {
@@ -129,4 +130,41 @@ test('listOrders exposes each order status', async () => {
   await savePendingOrder(pending());
   await finalizeOrder('ndiidii-test-1');
   assert.equal((await listOrders())[0].status, 'paid');
+});
+
+test('refundOrder reverses a paid card order (mock) and marks it refunded', async () => {
+  await savePendingOrder(pending());
+  await finalizeOrder('ndiidii-test-1', { status: 'success', amountNaira: grandTotal });
+  assert.equal((await getOrder('ndiidii-test-1'))!.amountCharged, grandTotal);
+  const out = await refundOrder('ndiidii-test-1');
+  assert.equal(out.ok, true);
+  assert.equal((await getOrder('ndiidii-test-1'))!.status, 'refunded');
+});
+
+test('refundOrder rejects an already-refunded order', async () => {
+  await savePendingOrder(pending());
+  await finalizeOrder('ndiidii-test-1', { status: 'success', amountNaira: grandTotal });
+  await refundOrder('ndiidii-test-1');
+  const again = await refundOrder('ndiidii-test-1');
+  assert.equal(again.ok, false);
+  assert.match(again.error!, /already refunded/);
+});
+
+test('refundOrder unknown ref -> error', async () => {
+  const out = await refundOrder('does-not-exist');
+  assert.equal(out.ok, false);
+  assert.match(out.error!, /not found/);
+});
+
+test('refundOrder credits the gift-card portion back to the code', async () => {
+  const card = await createGiftCard({ amountNaira: 100000 });
+  await redeemGiftCard(card.code, 100000, { orderRef: 'ndiidii-test-1' });
+  await savePendingOrder(pending({ method: 'giftcard', giftCard: { code: card.code, amount: 100000 } }));
+  await finalizeOrder('ndiidii-test-1');
+  assert.equal((await getGiftCard(card.code))!.balance, 0);
+
+  const out = await refundOrder('ndiidii-test-1');
+  assert.equal(out.ok, true);
+  assert.equal((await getGiftCard(card.code))!.balance, 100000);
+  assert.equal((await getOrder('ndiidii-test-1'))!.status, 'refunded');
 });

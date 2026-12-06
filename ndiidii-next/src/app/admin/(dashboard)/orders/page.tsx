@@ -25,6 +25,12 @@ const STATUS_LABEL: Record<string, string> = {
   refunded: 'Refunded',
 };
 
+const METHOD_LABEL: Record<string, string> = {
+  paystack: 'Paystack',
+  giftcard: 'Gift card',
+  mixed: 'Paystack + gift card',
+};
+
 const FILTERS = ['all', 'pending', 'paid', 'shipped', 'refunded'] as const;
 
 const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`;
@@ -38,7 +44,8 @@ export default function OrdersAdmin() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busyRef, setBusyRef] = useState<string | null>(null);
+  const [selected, setSelected] = useState<AdminOrder | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -79,33 +86,38 @@ export default function OrdersAdmin() {
     });
   }, [orders, filter, search]);
 
-  async function setStatus(o: AdminOrder, status: string) {
-    setBusyRef(o.ref);
+  async function mutate(o: AdminOrder, action: 'ship' | 'refund') {
+    setBusy(true);
     setError(null);
     setNotice(null);
     try {
       const res = await fetch('/api/admin/orders', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ref: o.ref, status }),
+        body: JSON.stringify({ ref: o.ref, action }),
       });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Update failed');
-      setNotice(`${o.ref} → ${STATUS_LABEL[status] ?? status}.`);
+      setNotice(`${o.ref} → ${action === 'ship' ? 'Shipped' : 'Refunded'}.`);
+      setSelected(null);
       await load();
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusyRef(null);
+      setBusy(false);
     }
+  }
+
+  function ship(o: AdminOrder) {
+    mutate(o, 'ship');
   }
 
   function refund(o: AdminOrder) {
     if (
       window.confirm(
-        `Mark ${o.ref} as refunded? This only updates the order status — it does not process a Paystack refund.`,
+        `Refund ${o.ref}? This reverses the customer's payment — the card charge goes back through Paystack and any gift-card portion is credited back to the code.`,
       )
     ) {
-      setStatus(o, 'refunded');
+      mutate(o, 'refund');
     }
   }
 
@@ -121,6 +133,11 @@ export default function OrdersAdmin() {
 
       {error && <div className="admin-prod__alert admin-prod__alert--err">{error}</div>}
       {notice && <div className="admin-prod__alert">{notice}</div>}
+
+      <p className="admin-order__help">
+        <strong>Pending</strong> = checkout started, not paid · <strong>Paid</strong> = payment confirmed ·{' '}
+        <strong>Shipped</strong> = fulfilled · <strong>Refunded</strong> = money returned
+      </p>
 
       <div className="admin-prod__tabs">
         {FILTERS.map((f) => (
@@ -150,74 +167,189 @@ export default function OrdersAdmin() {
           No orders{filter !== 'all' ? ` with status "${STATUS_LABEL[filter]}"` : ''}.
         </div>
       ) : (
-        <ul className="admin-orders__list">
-          {filtered.map((o) => (
-            <li key={o.ref} className="admin-order">
-              <div className="admin-order__head">
-                <div className="admin-order__idline">
-                  <span className={`admin-order__status admin-order__status--${o.status}`}>
-                    {STATUS_LABEL[o.status] ?? o.status}
-                  </span>
-                  <span className="admin-order__ref">{o.ref}</span>
-                  <span className="admin-order__date">{fmtDate(o.at)}</span>
-                </div>
-                <span className="admin-order__total">{naira(o.total)}</span>
-              </div>
-
-              <div className="admin-order__customer">
-                <strong>{o.delivery?.name ?? '—'}</strong>
-                {o.delivery?.phone && <span> · {o.delivery.phone}</span>}
-                <span> · {o.email}</span>
-              </div>
-
-              <ul className="admin-order__items">
-                {o.items.map((it, i) => (
-                  <li key={i}>
-                    <span>
-                      {it.qty} × {it.name}
+        <div className="admin-prod__tablewrap">
+          <table className="admin-prod__table">
+            <thead>
+              <tr>
+                <th>Reference</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Status</th>
+                <th className="u-right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((o) => (
+                <tr key={o.ref} className="admin-prod__row" onClick={() => setSelected(o)}>
+                  <td className="admin-order__ref">{o.ref}</td>
+                  <td>{fmtDate(o.at)}</td>
+                  <td>
+                    {o.delivery?.name ?? '—'} <span className="u-muted">· {o.email}</span>
+                  </td>
+                  <td>
+                    <span className={`admin-order__status admin-order__status--${o.status}`}>
+                      {STATUS_LABEL[o.status] ?? o.status}
                     </span>
-                    <span>{naira(it.qty * it.price)}</span>
-                  </li>
-                ))}
-              </ul>
+                  </td>
+                  <td className="u-right admin-order__total">{naira(o.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
-              {(o.delivery?.address || o.delivery?.city || o.delivery?.state) && (
-                <p className="admin-order__delivery">
-                  {[o.delivery.address, o.delivery.city, o.delivery.state].filter(Boolean).join(', ')}
-                  {o.delivery.notes ? ` — ${o.delivery.notes}` : ''}
+      {selected && (
+        <OrderDrawer
+          order={selected}
+          busy={busy}
+          onClose={() => setSelected(null)}
+          onShip={() => ship(selected)}
+          onRefund={() => refund(selected)}
+        />
+      )}
+    </div>
+  );
+}
+
+function OrderDrawer({
+  order,
+  busy,
+  onClose,
+  onShip,
+  onRefund,
+}: {
+  order: AdminOrder;
+  busy: boolean;
+  onClose: () => void;
+  onShip: () => void;
+  onRefund: () => void;
+}) {
+  return (
+    <div className="admin-drawer" role="dialog" aria-modal="true" aria-label={`Order ${order.ref}`}>
+      <div className="admin-drawer__backdrop" onClick={onClose} />
+      <div className="admin-drawer__panel">
+        <header className="admin-drawer__head">
+          <h2 className="serif">Order</h2>
+          <button type="button" className="admin-drawer__x" onClick={onClose} aria-label="Close">
+            ×
+          </button>
+        </header>
+
+        <div className="admin-drawer__body">
+          <div className="admin-order__dl">
+            <div className="admin-order__block">
+              <h3>Status</h3>
+              <span className={`admin-order__status admin-order__status--${order.status}`}>
+                {STATUS_LABEL[order.status] ?? order.status}
+              </span>
+              {order.status === 'pending' && (
+                <p className="admin-order__note">
+                  This order was never paid — the checkout was abandoned, so no money was collected.
                 </p>
               )}
+            </div>
 
-              <div className="admin-order__foot">
-                <span className="admin-order__method">
-                  {o.method === 'paystack' ? 'Paystack' : o.method === 'giftcard' ? 'Gift card' : 'Paystack + gift card'}
-                  {o.giftCard ? ` · gift ${naira(o.giftCard.amount)}` : ''}
-                </span>
-                <div className="admin-order__actions">
-                  {o.status === 'paid' && (
-                    <button
-                      className="btn btn--ghost-dark"
-                      disabled={busyRef === o.ref}
-                      onClick={() => setStatus(o, 'shipped')}
-                    >
-                      {busyRef === o.ref ? '…' : 'Mark shipped'}
-                    </button>
-                  )}
-                  {(o.status === 'paid' || o.status === 'shipped') && (
-                    <button
-                      className="admin-order__link admin-order__link--danger"
-                      disabled={busyRef === o.ref}
-                      onClick={() => refund(o)}
-                    >
-                      Refund
-                    </button>
-                  )}
+            <div className="admin-order__block">
+              <h3>Customer</h3>
+              <dl>
+                <div className="admin-order__kv">
+                  <dt>Name</dt>
+                  <dd>{order.delivery?.name ?? '—'}</dd>
                 </div>
+                <div className="admin-order__kv">
+                  <dt>Phone</dt>
+                  <dd>{order.delivery?.phone ?? '—'}</dd>
+                </div>
+                <div className="admin-order__kv">
+                  <dt>Email</dt>
+                  <dd>{order.email}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="admin-order__block">
+              <h3>Items</h3>
+              <dl>
+                {order.items.map((it, i) => (
+                  <div className="admin-order__kv" key={i}>
+                    <dt>
+                      {it.qty} × {it.name}
+                    </dt>
+                    <dd>{naira(it.qty * it.price)}</dd>
+                  </div>
+                ))}
+                <div className="admin-order__kv">
+                  <dt>Subtotal</dt>
+                  <dd>{naira(order.subtotal)}</dd>
+                </div>
+                <div className="admin-order__kv">
+                  <dt>Shipping</dt>
+                  <dd>{order.shipping === 0 ? 'Free' : naira(order.shipping)}</dd>
+                </div>
+                <div className="admin-order__kv">
+                  <dt>VAT (7.5%)</dt>
+                  <dd>{naira(order.vat)}</dd>
+                </div>
+                {order.giftCard && (
+                  <div className="admin-order__kv">
+                    <dt>Gift card {order.giftCard.code}</dt>
+                    <dd>−{naira(order.giftCard.amount)}</dd>
+                  </div>
+                )}
+                <div className="admin-order__kv admin-order__kv--total">
+                  <dt>Total</dt>
+                  <dd>{naira(order.total)}</dd>
+                </div>
+              </dl>
+            </div>
+
+            {(order.delivery?.address || order.delivery?.city || order.delivery?.state) && (
+              <div className="admin-order__block">
+                <h3>Deliver to</h3>
+                <p className="admin-order__delivery">
+                  {[order.delivery.address, order.delivery.city, order.delivery.state].filter(Boolean).join(', ')}
+                  {order.delivery.notes ? ` — ${order.delivery.notes}` : ''}
+                </p>
               </div>
-            </li>
-          ))}
-        </ul>
-      )}
+            )}
+
+            <div className="admin-order__block">
+              <h3>Payment</h3>
+              <dl>
+                <div className="admin-order__kv">
+                  <dt>Method</dt>
+                  <dd>{METHOD_LABEL[order.method] ?? order.method}</dd>
+                </div>
+                <div className="admin-order__kv">
+                  <dt>Card charged</dt>
+                  <dd>{order.amountCharged > 0 ? naira(order.amountCharged) : '—'}</dd>
+                </div>
+                <div className="admin-order__kv">
+                  <dt>Placed</dt>
+                  <dd>{fmtDate(order.at)}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+        </div>
+
+        <footer className="admin-drawer__foot">
+          <button type="button" className="btn btn--ghost-dark" onClick={onClose}>
+            Close
+          </button>
+          {order.status === 'paid' && (
+            <button type="button" className="btn btn--dark" disabled={busy} onClick={onShip}>
+              {busy ? '…' : 'Mark shipped'}
+            </button>
+          )}
+          {(order.status === 'paid' || order.status === 'shipped') && (
+            <button type="button" className="btn btn--ghost-dark" disabled={busy} onClick={onRefund}>
+              Refund
+            </button>
+          )}
+        </footer>
+      </div>
     </div>
   );
 }

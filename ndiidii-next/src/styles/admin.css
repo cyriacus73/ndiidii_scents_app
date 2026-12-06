@@ -641,3 +641,66 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.admin-order__help {
+  font-size: 12px;
+  color: var(--slate);
+  margin: -6px 0 18px;
+  line-height: 1.6;
+}
+.admin-order__help strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ----- order detail drawer ----- */
+.admin-order__dl {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.admin-order__block {
+  border-top: 1px solid var(--line-light);
+  padding-top: 12px;
+}
+.admin-order__block:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.admin-order__block h3 {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--slate);
+  margin: 0 0 8px;
+}
+.admin-order__kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  padding: 3px 0;
+}
+.admin-order__kv dt {
+  color: var(--slate);
+}
+.admin-order__kv dd {
+  margin: 0;
+  text-align: right;
+}
+.admin-order__kv--total {
+  font-weight: 700;
+  border-top: 1px solid var(--line-light);
+  margin-top: 4px;
+  padding-top: 8px;
+  font-size: 14px;
+}
+.admin-order__note {
+  font-size: 12px;
+  color: #8a6d1a;
+  background: #fbf6e3;
+  border: 1px solid #e6d28a;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin: 0;
+}

@@ -11,7 +11,8 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { getDb } from '../db';
 import { orders, orderItems } from '../db/schema';
 import { totalsOf, type QuoteLine } from './quote';
-import { isLive, verifyTransaction } from './paystack';
+import { isLive, verifyTransaction, refundTransaction } from './paystack';
+import { refundGiftCard } from './giftcard';
 
 export const isConfigured = (): boolean => Boolean(process.env.DATABASE_URL);
 
@@ -233,4 +234,23 @@ export async function setOrderStatus(ref: string, status: OrderStatus): Promise<
     .where(eq(orders.ref, ref))
     .returning({ ref: orders.ref });
   return Boolean(row);
+}
+
+/**
+ * Refund an order for real: reverse the card charge via Paystack, credit the
+ * gift-card portion back to its code, then mark it refunded. A refunded order
+ * is rejected, and Paystack itself rejects a second refund of the same charge.
+ */
+export async function refundOrder(ref: string): Promise<{ ok: boolean; error?: string }> {
+  const rec = await getOrder(ref);
+  if (!rec) return { ok: false, error: 'Order not found' };
+  if (rec.status === 'refunded') return { ok: false, error: 'Order is already refunded' };
+  try {
+    if (rec.amountCharged > 0) await refundTransaction(ref, rec.amountCharged);
+    if (rec.giftCard && rec.giftCard.amount > 0) await refundGiftCard(rec.giftCard.code, rec.giftCard.amount);
+    await setOrderStatus(ref, 'refunded');
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Refund failed' };
+  }
 }

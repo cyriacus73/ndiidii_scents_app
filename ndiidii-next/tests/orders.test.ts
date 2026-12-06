@@ -3,7 +3,7 @@ import { test, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { sql } from 'drizzle-orm';
 import { getDb, closeDb } from '../src/db';
-import { savePendingOrder, finalizeOrder, getOrder, listOrders } from '../src/lib/orders';
+import { savePendingOrder, finalizeOrder, getOrder, listOrders, setOrderStatus } from '../src/lib/orders';
 import { totalsOf } from '../src/lib/quote';
 
 // Point at the test DB (getDb is lazy).
@@ -100,4 +100,33 @@ test('listOrders returns all recorded orders', async () => {
   const list = await listOrders();
   assert.equal(list.length, 2);
   assert.deepEqual(list.map((r) => r.ref).sort(), ['ndiidii-test-1', 'ndiidii-test-2']);
+});
+
+test('setOrderStatus moves an order through the lifecycle', async () => {
+  await savePendingOrder(pending());
+  await finalizeOrder('ndiidii-test-1');
+  assert.equal((await getOrder('ndiidii-test-1'))!.status, 'paid');
+
+  assert.equal(await setOrderStatus('ndiidii-test-1', 'shipped'), true);
+  assert.equal((await getOrder('ndiidii-test-1'))!.status, 'shipped');
+
+  assert.equal(await setOrderStatus('ndiidii-test-1', 'refunded'), true);
+  assert.equal((await getOrder('ndiidii-test-1'))!.status, 'refunded');
+});
+
+test('setOrderStatus unknown ref -> false', async () => {
+  assert.equal(await setOrderStatus('does-not-exist', 'shipped'), false);
+});
+
+test('setOrderStatus rejects an invalid status and leaves the order untouched', async () => {
+  await savePendingOrder(pending());
+  await finalizeOrder('ndiidii-test-1');
+  assert.equal(await setOrderStatus('ndiidii-test-1', 'nonsense' as never), false);
+  assert.equal((await getOrder('ndiidii-test-1'))!.status, 'paid');
+});
+
+test('listOrders exposes each order status', async () => {
+  await savePendingOrder(pending());
+  await finalizeOrder('ndiidii-test-1');
+  assert.equal((await listOrders())[0].status, 'paid');
 });

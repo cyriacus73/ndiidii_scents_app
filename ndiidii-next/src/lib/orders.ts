@@ -17,10 +17,14 @@ export const isConfigured = (): boolean => Boolean(process.env.DATABASE_URL);
 
 export interface OrderItem { name: string; qty: number; price: number }
 
+export type OrderStatus = 'pending' | 'paid' | 'shipped' | 'refunded';
+export const ORDER_STATUSES: readonly OrderStatus[] = ['pending', 'paid', 'shipped', 'refunded'];
+
 export interface OrderRecord {
   ref: string;
   at: string;
   email: string;
+  status: OrderStatus;
   items: OrderItem[];
   delivery?: { name?: string; phone?: string; address?: string; city?: string; state?: string; notes?: string };
   subtotal: number;
@@ -165,6 +169,7 @@ function toRecord(row: OrderRow, items: OrderItemRow[]): OrderRecord {
     ref: row.ref,
     at: row.createdAt.toISOString(),
     email: row.email,
+    status: row.status as OrderStatus,
     items: items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
     delivery: Object.values(delivery).some((v) => v !== undefined) ? delivery : undefined,
     subtotal: row.subtotal,
@@ -208,13 +213,24 @@ export async function listOrders(limit = 50): Promise<OrderRecord[]> {
   return hydrateMany(rows);
 }
 
-/** Paid orders for one logged-in user (pending/abandoned are hidden). */
+/** Paid/shipped orders for one logged-in user (pending/refunded are hidden). */
 export async function listOrdersByUser(userId: string, limit = 50): Promise<OrderRecord[]> {
   const rows = await getDb()
     .select()
     .from(orders)
-    .where(and(eq(orders.userId, userId), eq(orders.status, 'paid')))
+    .where(and(eq(orders.userId, userId), inArray(orders.status, ['paid', 'shipped'])))
     .orderBy(desc(orders.createdAt))
     .limit(limit);
   return hydrateMany(rows);
+}
+
+/** Change an order's status (admin). Returns false if the ref doesn't exist. */
+export async function setOrderStatus(ref: string, status: OrderStatus): Promise<boolean> {
+  if (!ORDER_STATUSES.includes(status)) return false;
+  const [row] = await getDb()
+    .update(orders)
+    .set({ status })
+    .where(eq(orders.ref, ref))
+    .returning({ ref: orders.ref });
+  return Boolean(row);
 }

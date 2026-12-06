@@ -520,3 +520,124 @@
 .admin-prod__row:hover td {
   background: #fafaf7;
 }
+
+/* ----- orders ----- */
+.admin-orders {
+  max-width: 1100px;
+}
+.admin-orders__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.admin-order {
+  background: #fff;
+  border: 1px solid var(--line-light);
+  border-radius: 12px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.admin-order__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.admin-order__idline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.admin-order__status {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.admin-order__status--pending { color: #8a6d1a; border-color: #e6d28a; background: #fbf6e3; }
+.admin-order__status--paid { color: #1c5b2e; border-color: #cfe7d3; background: #eef7ee; }
+.admin-order__status--shipped { color: #1a4f80; border-color: #c5dcef; background: #edf5fb; }
+.admin-order__status--refunded { color: var(--slate); border-color: var(--line-light); background: #f4f3ef; }
+.admin-order__ref {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  color: var(--slate);
+  word-break: break-all;
+}
+.admin-order__date {
+  font-size: 12px;
+  color: var(--slate);
+}
+.admin-order__total {
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.admin-order__customer {
+  font-size: 13px;
+  color: var(--ink);
+}
+.admin-order__customer strong {
+  font-weight: 600;
+}
+.admin-order__customer span {
+  color: var(--slate);
+}
+.admin-order__items {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  border-top: 1px dashed var(--line-light);
+  padding-top: 10px;
+}
+.admin-order__items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-order__delivery {
+  font-size: 12px;
+  color: var(--slate);
+  margin: 0;
+}
+.admin-order__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--line-light);
+  padding-top: 10px;
+}
+.admin-order__method {
+  font-size: 12px;
+  color: var(--slate);
+}
+.admin-order__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.admin-order__link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--oxblood);
+  padding: 4px 8px;
+}
+.admin-order__link:hover {
+  text-decoration: underline;
+}
+.admin-order__link--danger {
+  color: #a3223b;
+}
+.admin-order__link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

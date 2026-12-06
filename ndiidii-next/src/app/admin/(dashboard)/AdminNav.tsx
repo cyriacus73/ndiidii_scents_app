@@ -2,16 +2,18 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 
-const SOON = [
-  { label: 'Blogs' },
-  { label: 'Orders' },
-  { label: 'Discounts' },
+const LINKS = [
+  { href: '/admin/products', label: 'Products' },
+  { href: '/admin/orders', label: 'Orders' },
 ];
+
+const SOON = [{ label: 'Blogs' }, { label: 'Discounts' }];
 
 export default function AdminNav() {
   const router = useRouter();
+  const pathname = usePathname();
   const [busy, setBusy] = useState(false);
 
   async function logout() {
@@ -32,9 +34,11 @@ export default function AdminNav() {
       </div>
 
       <nav className="admin-side__nav">
-        <Link href="/admin/products" className="is-active">
-          Products
-        </Link>
+        {LINKS.map((l) => (
+          <Link key={l.href} href={l.href} className={pathname.startsWith(l.href) ? 'is-active' : ''}>
+            {l.label}
+          </Link>
+        ))}
         {SOON.map((s) => (
           <span key={s.label} className="is-soon">
             {s.label} <em>soon</em>

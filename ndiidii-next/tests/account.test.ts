@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import { getDb, closeDb } from '../src/db';
 import { user } from '../src/db/schema';
 import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../src/lib/addresses';
-import { savePendingOrder, finalizeOrder, listOrdersByUser } from '../src/lib/orders';
+import { savePendingOrder, finalizeOrder, listOrdersByUser, setOrderStatus } from '../src/lib/orders';
 import { totalsOf } from '../src/lib/quote';
 
 process.env.DATABASE_URL = (process.env.DATABASE_URL ?? '').replace(/\/ndiidii$/, '/ndiidii_test');
@@ -111,4 +111,25 @@ test("listOrdersByUser returns only that user's paid orders", async () => {
   const rows = await listOrdersByUser(U1);
   assert.equal(rows.length, 1);
   assert.equal(rows[0].ref, 'r-u1');
+});
+
+test('listOrdersByUser includes shipped orders (not just paid)', async () => {
+  const lines = [{ label: 'Perfume set', detail: 'Tier 1', qty: 1, price: 50000 }];
+  const grandTotal = totalsOf(lines).grandTotal;
+  await savePendingOrder({
+    ref: 'r-shipped',
+    at: new Date().toISOString(),
+    email: 'a@b.com',
+    userId: U1,
+    lines,
+    total: grandTotal,
+    grandTotal,
+    method: 'paystack',
+  });
+  await finalizeOrder('r-shipped');
+  await setOrderStatus('r-shipped', 'shipped');
+  const rows = await listOrdersByUser(U1);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].ref, 'r-shipped');
+  assert.equal(rows[0].status, 'shipped');
 });

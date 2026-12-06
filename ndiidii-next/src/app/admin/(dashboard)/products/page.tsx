@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
-type FieldType = 'text' | 'textarea' | 'select' | 'number';
+type FieldType = 'text' | 'textarea' | 'select' | 'number' | 'quantity';
 interface FieldDef {
   key: string;
   label: string;
@@ -28,7 +28,7 @@ const PERFUME_FIELDS: FieldDef[] = [
     { value: '3', label: 'Tier 3' },
   ] },
   { key: 'bottlePrice', label: 'Bottle Price (₦)', type: 'number' },
-  { key: 'stock', label: 'Stock', type: 'number' },
+  { key: 'stock', label: 'Stock', type: 'quantity' },
   { key: 'imageUrl', label: 'Image URL', type: 'text' },
   { key: 'scentProfile', label: 'Scent Profile', type: 'text' },
   { key: 'inspiredBy', label: 'Inspired By', type: 'textarea' },
@@ -54,7 +54,7 @@ const OIL_FIELDS: FieldDef[] = [
     { value: 'designer', label: 'Designer' },
     { value: 'niche', label: 'Niche' },
   ] },
-  { key: 'stock', label: 'Stock', type: 'number' },
+  { key: 'stock', label: 'Stock', type: 'quantity' },
 ];
 
 interface PerfumeRow {
@@ -254,12 +254,17 @@ export default function ProductsAdmin() {
                 <th>Gender</th>
                 <th>{kind === 'perfume' ? 'Tier' : 'Category'}</th>
                 {kind === 'perfume' && <th>Price</th>}
+                <th>Stock</th>
                 <th className="u-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {pageRows.map((row) => (
-                <tr key={`${kind}-${row.id}`}>
+                <tr
+                  key={`${kind}-${row.id}`}
+                  className="admin-prod__row"
+                  onClick={() => setEditing({ mode: 'edit', kind, row })}
+                >
                   <td className="admin-prod__name">{row.name || <em className="u-muted">(no name)</em>}</td>
                   <td>{row.brand || <span className="u-muted">—</span>}</td>
                   <td>{row.gender || <span className="u-muted">—</span>}</td>
@@ -269,14 +274,19 @@ export default function ProductsAdmin() {
                       : (row as OilRow).category ? ((row as OilRow).category === 'designer' ? 'Designer' : 'Niche') : <span className="u-muted">—</span>}
                   </td>
                   {kind === 'perfume' && <PriceCell n={(row as PerfumeRow).bottlePrice} />}
+                  <td>{row.stock}</td>
                   <td className="u-right">
-                    <button className="admin-prod__link" onClick={() => setEditing({ mode: 'edit', kind, row })}>Edit</button>
-                    <button className="admin-prod__link admin-prod__link--danger" onClick={() => remove(row)}>Delete</button>
+                    <button
+                      className="admin-prod__link admin-prod__link--danger"
+                      onClick={(e) => { e.stopPropagation(); remove(row); }}
+                    >
+                      Delete
+                    </button>
                   </td>
                 </tr>
               ))}
               {pageRows.length === 0 && (
-                <tr><td colSpan={kind === 'perfume' ? 6 : 5} className="admin-prod__empty">No products match “{search}”.</td></tr>
+                <tr><td colSpan={kind === 'perfume' ? 7 : 6} className="admin-prod__empty">No products match “{search}”.</td></tr>
               )}
             </tbody>
           </table>
@@ -310,6 +320,19 @@ function PriceCell({ n }: { n: number | null }) {
   return <td>{n != null && n > 0 ? `₦${n.toLocaleString()}` : <span className="u-muted">—</span>}</td>;
 }
 
+function QuantityInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const parsed = parseInt(value, 10);
+  const n = Number.isFinite(parsed) ? parsed : 0;
+  const set = (next: number) => onChange(String(Math.max(0, next)));
+  return (
+    <div className="admin-qty">
+      <button type="button" aria-label="Decrease quantity" onClick={() => set(n - 1)}>−</button>
+      <input type="number" inputMode="numeric" min={0} value={value} onChange={(e) => onChange(e.target.value)} />
+      <button type="button" aria-label="Increase quantity" onClick={() => set(n + 1)}>+</button>
+    </div>
+  );
+}
+
 function ProductDrawer({
   title,
   fields,
@@ -329,7 +352,8 @@ function ProductDrawer({
     const v: Record<string, string> = {};
     for (const f of fields) {
       const raw = initial[f.key];
-      v[f.key] = raw == null ? '' : String(raw);
+      const empty = raw == null || raw === '';
+      v[f.key] = empty ? (f.type === 'quantity' ? '1' : '') : String(raw);
     }
     return v;
   });
@@ -359,7 +383,9 @@ function ProductDrawer({
                   {f.label}
                   {f.required && <em className="u-muted"> *</em>}
                 </span>
-                {f.type === 'textarea' ? (
+                {f.type === 'quantity' ? (
+                  <QuantityInput value={value} onChange={(v) => setValues((prev) => ({ ...prev, [f.key]: v }))} />
+                ) : f.type === 'textarea' ? (
                   <textarea rows={2} value={value} onChange={onChange} />
                 ) : f.type === 'select' ? (
                   <select value={value} onChange={onChange}>

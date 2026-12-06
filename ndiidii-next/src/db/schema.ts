@@ -181,6 +181,34 @@ export const addresses = pgTable(
 );
 
 /* ------------------------------------------------------------------ *
+ * Blog posts
+ * ------------------------------------------------------------------ */
+
+export const blogPosts = pgTable('blog_posts', {
+  id: serial('id').primaryKey(),
+  slug: text('slug').notNull().unique(),
+  title: text('title').notNull(),
+  excerpt: text('excerpt'),
+  body: text('body').notNull(), // markdown
+  coverImage: text('cover_image'),
+  published: boolean('published').notNull().default(false),
+  publishedAt: timestamp('published_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+/* ------------------------------------------------------------------ *
+ * Newsletter subscribers (email sending is a later step)
+ * ------------------------------------------------------------------ */
+
+export const newsletterSubscribers = pgTable('newsletter_subscribers', {
+  id: serial('id').primaryKey(),
+  email: text('email').notNull().unique(),
+  status: text('status').notNull().default('subscribed'), // 'subscribed' | 'unsubscribed'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+/* ------------------------------------------------------------------ *
  * Auth (Better Auth) — snake_case columns, camelCase JS keys
  * Field names mirror @better-auth/core `get-tables.mjs` exactly.
  * ------------------------------------------------------------------ */

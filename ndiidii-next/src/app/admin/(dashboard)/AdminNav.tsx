@@ -7,9 +7,12 @@ import { useRouter, usePathname } from 'next/navigation';
 const LINKS = [
   { href: '/admin/products', label: 'Products' },
   { href: '/admin/orders', label: 'Orders' },
+  { href: '/admin/gift-cards', label: 'Gift cards' },
+  { href: '/admin/blog', label: 'Blog' },
+  { href: '/admin/newsletter', label: 'Newsletter' },
 ];
 
-const SOON = [{ label: 'Blogs' }, { label: 'Discounts' }];
+const SOON = [{ label: 'Discounts' }];
 
 export default function AdminNav() {
   const router = useRouter();

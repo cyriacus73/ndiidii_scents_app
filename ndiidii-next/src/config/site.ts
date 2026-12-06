@@ -42,6 +42,7 @@ export const NAV = [
   { label: 'Oil Collection Builder', to: '/collection-builder/oils' },
   { label: 'Discovery Sets', to: '/discovery-sets' },
   { label: 'Gift Cards', to: '/gift-cards' },
+  { label: 'Blog', to: '/blog' },
 ];
 
 // Hero background lives at /public/images/hero.png (from the Home mockup).
@@ -172,6 +173,7 @@ export const FOOTER = {
       links: [
         { label: 'About', to: '/about' },
         { label: 'Contact', to: '/contact' },
+        { label: 'Blog', to: '/blog' },
         { label: 'FAQ', to: '/faq' },
       ],
     },

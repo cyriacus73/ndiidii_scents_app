@@ -9,7 +9,7 @@
  *
  * Every redeem/refund is also appended to `gift_card_redemptions` (audit).
  */
-import { and, eq, gte, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { getDb } from '../db';
 import { giftCards, giftCardRedemptions } from '../db/schema';
 
@@ -112,4 +112,27 @@ export function normalizeCode(code: string): string {
   const cleaned = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (/^NDII[A-Z0-9]{8}$/.test(cleaned)) return `NDII-${cleaned.slice(4, 8)}-${cleaned.slice(8)}`;
   return cleaned;
+}
+
+/** All gift cards, newest first (admin). */
+export async function listGiftCards(): Promise<GiftCard[]> {
+  const rows = await getDb().select().from(giftCards).orderBy(desc(giftCards.createdAt));
+  return rows.map((r) => ({
+    code: r.code,
+    balance: r.balance,
+    initial: r.initial,
+    createdAt: r.createdAt.toISOString(),
+    note: r.note ?? undefined,
+  }));
+}
+
+/** Redemption/refund history for one card, newest first (admin). */
+export async function listRedemptions(code: string): Promise<{ amount: number; orderRef: string | null; createdAt: string }[]> {
+  const c = normalizeCode(code);
+  const rows = await getDb()
+    .select()
+    .from(giftCardRedemptions)
+    .where(eq(giftCardRedemptions.code, c))
+    .orderBy(desc(giftCardRedemptions.createdAt));
+  return rows.map((r) => ({ amount: r.amount, orderRef: r.orderRef, createdAt: r.createdAt.toISOString() }));
 }

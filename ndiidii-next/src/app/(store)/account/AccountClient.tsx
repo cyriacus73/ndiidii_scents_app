@@ -5,6 +5,9 @@ import { authClient } from '@/lib/auth-client';
 import ProfileSection from './ProfileSection';
 import OrdersSection from './OrdersSection';
 import AddressBook from './AddressBook';
+import PasswordSection from './PasswordSection';
+import SessionsSection from './SessionsSection';
+import DeleteAccount from './DeleteAccount';
 import type { AccountUser, AccountOrder, AccountAddress } from './types';
 
 export default function AccountClient({
@@ -39,6 +42,9 @@ export default function AccountClient({
       <ProfileSection user={user} />
       <OrdersSection orders={orders} />
       <AddressBook addresses={addresses} />
+      <PasswordSection />
+      <SessionsSection />
+      <DeleteAccount />
     </div>
   );
 }

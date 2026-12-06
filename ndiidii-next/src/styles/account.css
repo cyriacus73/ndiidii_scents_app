@@ -151,3 +151,56 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* success message (e.g. password updated) */
+.account__ok {
+  color: #1d7a3d;
+  font-size: 14px;
+}
+
+/* active sessions list */
+.account__sessions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.session {
+  border: 1px solid var(--line-light);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.session__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.session__badge {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--oxblood);
+}
+.session__meta {
+  font-size: 12px;
+  color: var(--slate);
+}
+
+/* danger zone (delete account) */
+.account__section--danger {
+  border-color: #eec9cd;
+}
+.btn--danger {
+  background: var(--announce-bg);
+  color: #fff;
+}
+.btn--danger:hover {
+  background: #a3142b;
+}
+.btn--danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

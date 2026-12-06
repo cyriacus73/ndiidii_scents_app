@@ -22,6 +22,10 @@ export type AccountOrder = {
   displayDate: string;
   email: string;
   items: { name: string; qty: number; price: number }[];
+  delivery?: { name?: string; phone?: string; address?: string; city?: string; state?: string; notes?: string };
+  subtotal: number;
+  shipping: number;
+  vat: number;
   amountCharged: number;
   giftCard?: { code: string; amount: number };
   total: number;

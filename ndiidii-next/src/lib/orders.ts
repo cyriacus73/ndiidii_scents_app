@@ -23,6 +23,9 @@ export interface OrderRecord {
   email: string;
   items: OrderItem[];
   delivery?: { name?: string; phone?: string; address?: string; city?: string; state?: string; notes?: string };
+  subtotal: number;
+  shipping: number;
+  vat: number;
   amountCharged: number; // what Paystack charged (naira)
   giftCard?: { code: string; amount: number }; // gift-card portion applied
   total: number; // full order value (naira)
@@ -164,6 +167,9 @@ function toRecord(row: OrderRow, items: OrderItemRow[]): OrderRecord {
     email: row.email,
     items: items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })),
     delivery: Object.values(delivery).some((v) => v !== undefined) ? delivery : undefined,
+    subtotal: row.subtotal,
+    shipping: row.shipping,
+    vat: row.vat,
     amountCharged: row.amountCharged,
     giftCard: row.giftCardCode ? { code: row.giftCardCode, amount: row.giftCardCredit } : undefined,
     total: row.grandTotal,

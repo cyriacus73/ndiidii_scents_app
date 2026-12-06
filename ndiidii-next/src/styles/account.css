@@ -5,7 +5,7 @@
   display: flex;
   flex-direction: column;
   gap: 28px;
-  max-width: 760px;
+  max-width: 880px;
 }
 
 .account__head {
@@ -203,4 +203,55 @@
 .btn--danger:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* ----- account hub tiles (Amazon-style grid) ----- */
+.account-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+.account-tile {
+  border: 1px solid var(--line-light);
+  border-radius: 12px;
+  padding: 20px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 128px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.account-tile:hover {
+  border-color: var(--oxblood);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+.account-tile h2 {
+  font-size: 16px;
+}
+.account-tile p {
+  font-size: 13px;
+  color: var(--slate);
+}
+.account-tile__arrow {
+  margin-top: auto;
+  color: var(--oxblood);
+  font-weight: 700;
+}
+
+/* breadcrumb + wrapper on sub-pages */
+.account-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.account-crumb a {
+  font-size: 13px;
+  color: var(--slate);
+  text-decoration: none;
+}
+.account-crumb a:hover {
+  color: var(--ink);
 }

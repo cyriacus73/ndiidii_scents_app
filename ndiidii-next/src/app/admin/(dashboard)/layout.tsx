@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation';
 import { verifySession } from '@/lib/admin-auth';
 import AdminNav from './AdminNav';
-import '@/styles/admin.css';
 
 /**
  * Admin dashboard shell. Gates every `/admin/*` page behind the session cookie

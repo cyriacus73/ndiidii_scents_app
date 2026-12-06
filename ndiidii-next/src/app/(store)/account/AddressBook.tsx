@@ -64,6 +64,11 @@ export default function AddressBook({ addresses }: { addresses: AccountAddress[]
     router.refresh();
   }
 
+  async function setDefault(id: number) {
+    await fetch(`/api/account/addresses/${id}/default`, { method: 'POST' });
+    router.refresh();
+  }
+
   const canSave = form.name.trim() && form.phone.trim() && form.address.trim();
 
   return (
@@ -78,6 +83,7 @@ export default function AddressBook({ addresses }: { addresses: AccountAddress[]
               <div className="address__body">
                 <p className="address__name">
                   {a.name} <span>· {a.phone}</span>
+                  {a.isDefault && <span className="address__default">Default</span>}
                 </p>
                 <p className="address__line">
                   {a.address}
@@ -87,6 +93,11 @@ export default function AddressBook({ addresses }: { addresses: AccountAddress[]
                 {a.notes && <p className="address__notes">{a.notes}</p>}
               </div>
               <div className="address__actions">
+                {!a.isDefault && (
+                  <button className="btn btn--ghost-dark" onClick={() => setDefault(a.id)}>
+                    Set default
+                  </button>
+                )}
                 <button className="btn btn--ghost-dark" onClick={() => startEdit(a)}>
                   Edit
                 </button>

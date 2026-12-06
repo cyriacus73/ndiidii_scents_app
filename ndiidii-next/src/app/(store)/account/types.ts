@@ -11,6 +11,7 @@ export type AccountAddress = {
   address: string;
   city: string | null;
   state: string | null;
+  isDefault: boolean;
   notes: string | null;
   createdAt: string;
 };

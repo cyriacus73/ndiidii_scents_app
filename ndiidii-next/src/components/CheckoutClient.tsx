@@ -16,6 +16,7 @@ import { formatNaira } from '@/lib/format';
 import { payloadFromCart, quoteFromCart, totalsOf } from '@/lib/quote';
 import ProductImage from '@/components/ProductImage';
 import Monogram from '@/components/Monogram';
+import { authClient } from '@/lib/auth-client';
 
 const TIER_LABEL: Record<Tier, string> = TIER_LABELS;
 
@@ -94,6 +95,53 @@ export default function CheckoutClient({
   });
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  // Auto-fill delivery details from the account: email from the session, the
+  // rest from the default saved address (falling back to the first one).
+  const { data: session, isPending: sessionPending } = authClient.useSession();
+  const [autofilled, setAutofilled] = useState(false);
+  useEffect(() => {
+    if (autofilled || sessionPending) return;
+    let cancelled = false;
+    (async () => {
+      type Prefill = {
+        name?: string;
+        phone?: string;
+        address?: string;
+        city?: string | null;
+        state?: string | null;
+        isDefault?: boolean;
+      };
+      let addr: Prefill | null = null;
+      if (session) {
+        try {
+          const res = await fetch('/api/account/addresses');
+          if (res.ok) {
+            const data = await res.json();
+            const list = Array.isArray(data?.addresses) ? (data.addresses as Prefill[]) : [];
+            addr = list.find((a) => a.isDefault) ?? list[0] ?? null;
+          }
+        } catch {
+          /* offline — leave the form as-is */
+        }
+      }
+      if (cancelled) return;
+      const email = session?.user?.email ?? '';
+      setForm((f) => ({
+        name: f.name || addr?.name || '',
+        phone: f.phone || addr?.phone || '',
+        email: f.email || email,
+        address: f.address || addr?.address || '',
+        city: f.city || addr?.city || '',
+        state: f.state || addr?.state || '',
+        notes: f.notes,
+      }));
+      setAutofilled(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [session, sessionPending, autofilled]);
 
   // Same math as the server (lib/quote.ts) — this is a preview, not the charge.
   const quoteLines = quoteFromCart(lines, bottles, discovery, {

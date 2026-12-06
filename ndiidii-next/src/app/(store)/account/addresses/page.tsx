@@ -18,6 +18,7 @@ export default async function AddressesPage() {
     address: a.address,
     city: a.city,
     state: a.state,
+    isDefault: a.isDefault,
     notes: a.notes,
     createdAt: a.createdAt.toISOString(),
   }));

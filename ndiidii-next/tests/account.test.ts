@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { sql } from 'drizzle-orm';
 import { getDb, closeDb } from '../src/db';
 import { user } from '../src/db/schema';
-import { listAddresses, createAddress, updateAddress, deleteAddress } from '../src/lib/addresses';
+import { listAddresses, createAddress, updateAddress, deleteAddress, setDefaultAddress } from '../src/lib/addresses';
 import { savePendingOrder, finalizeOrder, listOrdersByUser } from '../src/lib/orders';
 import { totalsOf } from '../src/lib/quote';
 
@@ -51,6 +51,39 @@ test("deleteAddress removes only the owner's row", async () => {
   assert.equal((await listAddresses(U1)).length, 1);
   await deleteAddress(U1, created.id);
   assert.equal((await listAddresses(U1)).length, 0);
+});
+
+test('the first saved address becomes the default', async () => {
+  const a = await createAddress(U1, { name: 'Ada', phone: '0801', address: '1 Street' });
+  const b = await createAddress(U1, { name: 'Bola', phone: '0802', address: '2 Street' });
+  assert.equal(a.isDefault, true);
+  assert.equal(b.isDefault, false);
+});
+
+test('setDefaultAddress promotes one and unsets the old default', async () => {
+  const a = await createAddress(U1, { name: 'Ada', phone: '0801', address: '1 Street' });
+  const b = await createAddress(U1, { name: 'Bola', phone: '0802', address: '2 Street' });
+  await setDefaultAddress(U1, b.id);
+  const byId = new Map((await listAddresses(U1)).map((r) => [r.id, r.isDefault]));
+  assert.equal(byId.get(a.id), false);
+  assert.equal(byId.get(b.id), true);
+});
+
+test("setDefaultAddress cannot promote another user's address", async () => {
+  const a = await createAddress(U1, { name: 'Ada', phone: '0801', address: '1 Street' });
+  const res = await setDefaultAddress(U2, a.id);
+  assert.equal(res, undefined);
+  assert.equal((await listAddresses(U1))[0].isDefault, true);
+});
+
+test('deleting the default promotes the remaining address', async () => {
+  const a = await createAddress(U1, { name: 'Ada', phone: '0801', address: '1 Street' });
+  const b = await createAddress(U1, { name: 'Bola', phone: '0802', address: '2 Street' });
+  await deleteAddress(U1, a.id); // a was the default
+  const rows = await listAddresses(U1);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].id, b.id);
+  assert.equal(rows[0].isDefault, true);
 });
 
 test("listOrdersByUser returns only that user's paid orders", async () => {

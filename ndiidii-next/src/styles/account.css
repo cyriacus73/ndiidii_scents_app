@@ -133,6 +133,19 @@
   font-weight: 400;
   color: var(--slate);
 }
+.address__name .address__default {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--oxblood);
+  border: 1px solid var(--oxblood);
+  border-radius: 999px;
+  padding: 1px 8px;
+  margin-left: 6px;
+  vertical-align: 1px;
+}
 .address__line {
   font-size: 13px;
 }

@@ -22,6 +22,13 @@
       "when": 1796506391997,
       "tag": "0002_third_shadowcat",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796573363137,
+      "tag": "0003_easy_queen_noir",
+      "breakpoints": true
     }
   ]
 }

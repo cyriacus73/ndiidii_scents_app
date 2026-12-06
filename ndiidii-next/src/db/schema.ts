@@ -173,6 +173,7 @@ export const addresses = pgTable(
     address: text('address').notNull(),
     city: text('city'),
     state: text('state'),
+    isDefault: boolean('is_default').notNull().default(false),
     notes: text('notes'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },

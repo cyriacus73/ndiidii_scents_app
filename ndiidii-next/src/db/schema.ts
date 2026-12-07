@@ -189,7 +189,7 @@ export const blogPosts = pgTable('blog_posts', {
   slug: text('slug').notNull().unique(),
   title: text('title').notNull(),
   excerpt: text('excerpt'),
-  body: text('body').notNull(), // markdown
+  body: text('body').notNull(), // HTML (from the rich-text editor)
   coverImage: text('cover_image'),
   published: boolean('published').notNull().default(false),
   publishedAt: timestamp('published_at'),

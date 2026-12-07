@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getPostBySlug } from '@/lib/blog';
-import Markdown from '@/components/Markdown';
 
 export const instant = false;
 
@@ -25,9 +24,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         })}
       </time>
       {post.coverImage && <img className="blog-post__cover" src={post.coverImage} alt={post.title} />}
-      <div className="blog-post__body">
-        <Markdown body={post.body} />
-      </div>
+      <div className="blog-post__body" dangerouslySetInnerHTML={{ __html: post.body }} />
     </article>
   );
 }

@@ -117,8 +117,23 @@
   margin: 0 0 18px;
   padding-left: 22px;
 }
+.blog-post__body ol {
+  margin: 0 0 18px;
+  padding-left: 22px;
+}
 .blog-post__body li {
   margin: 6px 0;
+}
+.blog-post__body blockquote {
+  border-left: 3px solid var(--oxblood);
+  margin: 0 0 18px;
+  padding: 4px 0 4px 16px;
+  color: var(--slate);
+}
+.blog-post__body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
 }
 .blog-post__body a {
   color: var(--oxblood);

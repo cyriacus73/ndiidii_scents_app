@@ -760,6 +760,82 @@
   flex: none;
   margin-bottom: 1px;
 }
+
+/* ----- rich-text editor (blog body) ----- */
+.rte {
+  border: 1px solid var(--line-light);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+.rte__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--line-light);
+  background: #fbfbf9;
+}
+.rte__toolbar button {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink);
+}
+.rte__toolbar button:hover {
+  background: #f0f0ec;
+  border-color: var(--line-light);
+}
+.rte__sep {
+  width: 1px;
+  height: 20px;
+  background: var(--line-light);
+  margin: 0 4px;
+}
+.rte__area {
+  min-height: 320px;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  outline: none;
+}
+.rte__area:empty:before {
+  content: attr(data-placeholder);
+  color: var(--slate);
+  pointer-events: none;
+}
+.rte__area h2 {
+  font-size: 22px;
+  margin: 16px 0 8px;
+}
+.rte__area h3 {
+  font-size: 18px;
+  margin: 14px 0 8px;
+}
+.rte__area p {
+  margin: 0 0 12px;
+}
+.rte__area ul,
+.rte__area ol {
+  margin: 0 0 12px;
+  padding-left: 22px;
+}
+.rte__area blockquote {
+  border-left: 3px solid var(--oxblood);
+  margin: 0 0 12px;
+  padding-left: 14px;
+  color: var(--slate);
+}
+.rte__area a {
+  color: var(--oxblood);
+  text-decoration: underline;
+}
 @media (max-width: 720px) {
   .admin-editor__row {
     grid-template-columns: 1fr;

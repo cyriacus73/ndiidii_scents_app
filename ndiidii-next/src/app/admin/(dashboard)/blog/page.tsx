@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import RichTextEditor from '@/components/RichTextEditor';
 
 type Post = {
   id: number;
@@ -74,9 +75,17 @@ export default function BlogAdmin() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setError(null);
     setNotice(null);
+    if (!form.title.trim()) {
+      setError('Title is required');
+      return;
+    }
+    if (!form.body.replace(/<[^>]*>/g, '').trim()) {
+      setError('Body is required');
+      return;
+    }
+    setBusy(true);
     try {
       const isNew = editing?.mode === 'add';
       const payload = {
@@ -150,10 +159,14 @@ export default function BlogAdmin() {
             <span className="admin-field__label">Cover image URL</span>
             <input value={form.coverImage} onChange={set('coverImage')} placeholder="https://…" />
           </label>
-          <label className="admin-field">
-            <span className="admin-field__label">Body (markdown) *</span>
-            <textarea className="admin-editor__body" rows={16} value={form.body} onChange={set('body')} required />
-          </label>
+          <div className="admin-field">
+            <span className="admin-field__label">Body *</span>
+            <RichTextEditor
+              key={editing?.post?.id ?? 'new'}
+              value={form.body}
+              onChange={(html) => setForm((f) => ({ ...f, body: html }))}
+            />
+          </div>
           <label className="admin-editor__pub">
             <input
               type="checkbox"

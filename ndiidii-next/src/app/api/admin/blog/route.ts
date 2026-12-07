@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const title = String(body?.title ?? '').trim();
   const postBody = String(body?.body ?? '');
   if (!title) return bad('Title is required');
-  if (!postBody.trim()) return bad('Body is required');
+  if (!postBody.replace(/<[^>]*>/g, '').trim()) return bad('Body is required');
   try {
     const post = await createPost({
       title,

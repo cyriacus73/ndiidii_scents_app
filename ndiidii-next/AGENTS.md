@@ -10,7 +10,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Ndiidii Scents — project notes
 
-Next.js 16 storefront. Google Sheet is the catalog (no DB). Repo is Cyriacus's fork; upstream is `christian10565/ndiidii_scents_app`. Work as an accepted collaborator.
+Next.js 16 storefront. Postgres (Drizzle) is the catalog + orders + gift cards; the Google Sheet is seed-only. Repo is Cyriacus's fork; upstream is `christian10565/ndiidii_scents_app`. Work as an accepted collaborator.
 
 ### Environment / host quirks (Windows + git-bash)
 - Shell is bash/MSYS, not PowerShell. `taskkill //F` gets mangled — use `MSYS_NO_PATHCONV=1 taskkill /F /PID <pid>`.
@@ -23,12 +23,12 @@ Next.js 16 storefront. Google Sheet is the catalog (no DB). Repo is Cyriacus's f
 - **`NEXT_DIST_DIR=.next-verify npx next build`** builds into a separate dist dir, so you can verify a production build (and `next start` it on another port) while the user's `next dev` keeps running untouched. Defaults to `.next` when unset.
 
 ### Data
-- Catalog: Google Sheet, read server-side via `src/lib/sheets.ts` (`readTab`). Column 0 = ID (exposed as `row.first`, NOT in `row.cells`).
+- Catalog: Postgres via `src/lib/catalog.ts` (Drizzle). The Google Sheet is seed-only (`scripts/import-catalog.ts`).
 - The curated tab's real name is `" Curated Discovery Sets"` (LEADING space). `resolveTab()` fuzzy-matches tab names from sheet metadata — use it, don't hardcode.
 - Product images rehosted on Cloudinary (cloud name `deejgpias`). `ProductImage` renders a bottle placeholder for missing images.
 - Image URLs are edited in the admin dashboard (`image_url` per perfume); oils never render images (copyright).
 - User accounts via Better Auth (email/password, Google-ready). Cart is still localStorage-backed (`src/lib/cart.tsx`).
-- **Known catalog issue:** `getOils()` can return perfume data instead of oil data. `/oils/[slug]` currently falls back to `getPerfume()` for slugs that exist in the perfume tab but not the oils tab. This is a workaround; the root cause in `src/lib/catalog.ts` is flagged for debugging later.
+- Oils are read from the oils table only — `/oils/[slug]` serves `getOils()` and every other slug 404s (no fallback to `getPerfume()`; a perfume with no tier must never be sellable as an oil).
 
 ### Catalog metadata — edited in the admin dashboard
 Descriptive columns are edited against Postgres via `/admin`; the sheet-enrichment
@@ -66,7 +66,7 @@ scripts (`list-perfume-gaps`, `derive-scent-profiles`, `write-perfume-batch`) ar
 - Order items + delivery ride on the receipt via `metadata.custom_fields` (`{display_name, variable_name, value}`).
 - **VAT 7.5%** (`VAT_RATE`) added to every order total. Discovery sets ₦40,000 (`DISCOVERY_SET_PRICE_NGN`).
 - Test card: `4084 0840 8408 4081`, any future expiry, CVV `408`.
-- **Webhook built** — `/api/paystack/webhook`: verifies `x-paystack-signature` (HMAC-SHA512 of the raw body, secret key), then on `charge.success` finalises the pending order via the shared `finalizeOrder()` in `src/lib/orders.ts` (same amount-match check the callback uses). **Not live yet**: register `https://ndiidii-scents-app.vercel.app/api/paystack/webhook` in the Paystack dashboard.
+- **Webhook built** — `/api/paystack/webhook`: verifies `x-paystack-signature` (HMAC-SHA512 of the raw body, secret key), then on `charge.success` finalises the pending order via the shared `finalizeOrder()` in `src/lib/orders.ts` (same amount-match check the callback uses). **Not live yet**: register `https://<your-domain>/api/paystack/webhook` in the Paystack dashboard.
 
 ### Gift cards + order ledger (Postgres)
 - `src/lib/giftcard.ts`: codes `NDII-XXXX-XXXX`, balances in `gift_cards`. Redemption is a conditional `UPDATE … WHERE balance >= amount` (atomic, no double-spend) with an audit row in `gift_card_redemptions`.
@@ -76,7 +76,7 @@ scripts (`list-perfume-gaps`, `derive-scent-profiles`, `write-perfume-batch`) ar
 
 ### Admin dashboard (`/admin`)
 - Auth: shared `ADMIN_PASSWORD` env → signed HTTP-only cookie (`ndiidii_admin`, 7-day HMAC keyed on the password, so changing the password invalidates every session). No per-person admin accounts yet — Better Auth (already wired for the storefront) is the path if the client wants separate logins. Leave `ADMIN_PASSWORD` unset to lock everyone out.
-- `/admin/products` is the only live section (list/search/edit/add/delete). Blogs / Orders / Discounts are sidebar placeholders (deferred).
+- Admin sections: Products, Orders, Discounts, Gift cards, Blog, Newsletter, plus a Dashboard (analytics). Products does list/search/edit/add/delete.
 - Reads/writes Postgres via `src/lib/admin-db.ts` (Drizzle). Writes go through `src/lib/admin-coerce.ts` (field whitelist + type coercion — non-numeric tier/price become null, never NaN). After a write, `revalidateTag('catalog', { expire: 0 })` makes the site re-read immediately.
 - Products admin shows ALL rows — unsellable ones too (the shop hides them via `isSellablePerfume`; the admin must be able to fix them). Tier/Category are `<select>`s; Gender is free text.
 - Oils have no editable Image field (copyright — oils never render images; `mapOils` nulls `imageUrl`).
@@ -85,11 +85,11 @@ scripts (`list-perfume-gaps`, `derive-scent-profiles`, `write-perfume-batch`) ar
 - **`instant = false` is required on `admin/(dashboard)/layout.tsx`**: `verifySession()` reads `cookies()` at the layout's top level, which under `cacheComponents: true` throws "runtime data during prerendering" without it (same as `/checkout`). Don't remove it to "make admin fast" — it's a blocking auth gate, not a perf opt-out.
 
 ### Database (Postgres + Drizzle — catalog migrated, sheet is now seed-only)
-- DIY backend (no Supabase). Plan: `docs/BACKEND-MIGRATION-PLAN.md`. Local dev = PostgreSQL 18 (choco), `ndiidii` DB, `DATABASE_URL` in `.env` (gitignored).
+- DIY backend (no Supabase). Local dev = PostgreSQL 18 (choco), `ndiidii` DB, `DATABASE_URL` in `.env` (gitignored).
 - `src/db/schema.ts` (12 tables: perfumes, oils, curated_sets, curated_slots, orders, order_items, gift_cards, gift_card_redemptions + Better Auth `user`/`session`/`account`/`verification`) + `src/db/index.ts` (lazy `getDb()`); migrations in `drizzle/`. Scripts: `npm run db:generate` / `db:migrate` / `db:studio`.
 - **`catalog.ts` now reads Postgres** — same public getters, same `use cache` + `cacheTag('catalog')` + 5-min revalidate + static-PDP contract. Admin reads/writes Postgres via `src/lib/admin-db.ts` (replaces the deleted `admin-sheet.ts`). `snapshot.ts` deleted (the sheet-fallback is obsolete).
 - **The Google Sheet is now a SEED source only.** `scripts/import-catalog.ts` reads it read-only and re-imports products + curated sets (`TRUNCATE … RESTART IDENTITY` first, so re-imports reset ids). The enrichment scripts (`scripts/write-*.mjs`, `merge-into-sheet.mjs`) and `apps-script/sync-on-edit.gs` are now obsolete — the admin dashboard is the editor.
-- Done: catalog in Postgres, Better Auth (register/login + Google-ready), storefront `/login` + `/account`, orders + gift cards off Redis. Remaining: retire the enrichment scripts (phase 4); server-side cart + order history (phase 6); email provider for verification/reset + gift-card delivery (phase 7). VPS deploy adds `npm run db:migrate` before `pm2 restart ndiidii`.
+- Done: catalog in Postgres, Better Auth (register/login + Google-ready), storefront `/login` + `/account`, orders + gift cards off Redis, coupons + site-wide discount, blog + newsletter + admin analytics. Remaining: email provider for verification/reset + gift-card delivery (the one hard blocker). VPS deploy adds `npm run db:migrate` before `pm2 restart ndiidii`.
 
 ### Conventions
 - Keep commit messages SHORT (user asks every time). **Ask before every `git push`** — never push autonomously.

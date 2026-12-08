@@ -5,7 +5,8 @@ import { quoteCart, PricingError } from '@/lib/pricing';
 import { savePendingOrder, isConfigured as ledgerConfigured } from '@/lib/orders';
 import { getGiftCard, redeemGiftCard, refundGiftCard, isConfigured as giftConfigured } from '@/lib/giftcard';
 import { applyCoupon, recordCouponUse } from '@/lib/coupons';
-import { totalsOf, type CartPayload } from '@/lib/quote';
+import { totalsOf, computeSiteDiscount, type CartPayload } from '@/lib/quote';
+import { getSiteDiscountConfig } from '@/lib/site-discount';
 
 interface Delivery {
   name?: string;
@@ -66,9 +67,19 @@ export async function POST(req: NextRequest) {
   const d = body.delivery ?? {};
   const reference = `ndiidii-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-  // ---- Coupon (server-side, before gift card + payment) ----
+  // ---- Discounts (site-wide first, then coupon) — before gift card + payment ----
+  let siteDiscount = 0;
+  let siteDiscountLabel: string | null = null;
   let couponDiscount = 0;
   let couponCode: string | null = null;
+
+  const siteCfg = await getSiteDiscountConfig();
+  const siteD = computeSiteDiscount(siteCfg, quote.subtotal);
+  if (siteD) {
+    siteDiscount = siteD.discount;
+    siteDiscountLabel = siteD.label;
+  }
+
   const requestedCoupon = (body.couponCode || '').trim();
   if (requestedCoupon) {
     const applied = await applyCoupon(requestedCoupon, quote.subtotal);
@@ -77,8 +88,10 @@ export async function POST(req: NextRequest) {
     }
     couponDiscount = applied.discount;
     couponCode = applied.code;
-    quote = { ...quote, ...totalsOf(quote.lines, couponDiscount) };
   }
+
+  const totalDiscount = Math.min(siteDiscount + couponDiscount, quote.subtotal);
+  quote = { ...quote, ...totalsOf(quote.lines, totalDiscount) };
 
   // ---- Gift card (server-side, before payment) ----
   let giftCredit = 0;
@@ -132,8 +145,10 @@ export async function POST(req: NextRequest) {
         grandTotal: quote.grandTotal,
         delivery: d,
         giftCard: giftCode ? { code: giftCode, amount: giftCredit } : undefined,
-        discount: couponDiscount,
+        discount: totalDiscount,
         couponCode: couponCode ?? undefined,
+        siteDiscount,
+        siteDiscountLabel: siteDiscountLabel ?? undefined,
         method,
       });
     } catch {
@@ -176,8 +191,10 @@ export async function POST(req: NextRequest) {
         // lost pending-order key can still be reconciled from the dashboard.
         order_total_naira: quote.grandTotal,
         gift_card_naira: giftCredit,
-        discount_naira: couponDiscount,
+        discount_naira: totalDiscount,
         coupon_code: couponCode,
+        site_discount_naira: siteDiscount,
+        site_discount_label: siteDiscountLabel,
       },
     });
     if (couponCode) {

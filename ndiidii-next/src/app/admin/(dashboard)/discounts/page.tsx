@@ -33,18 +33,39 @@ export default function DiscountsAdmin() {
   const [maxUses, setMaxUses] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
 
+  // Site-wide discount (single promo, no code)
+  const [siteForm, setSiteForm] = useState({ active: false, type: 'percentage' as 'percentage' | 'fixed', value: '', minSubtotal: '', label: '' });
+  const [siteBusy, setSiteBusy] = useState(false);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/admin/coupons');
-      if (res.status === 401) {
+      const [cres, sres] = await Promise.all([fetch('/api/admin/coupons'), fetch('/api/admin/site-discount')]);
+      if (cres.status === 401 || sres.status === 401) {
         window.location.href = '/admin/login';
         return;
       }
-      if (!res.ok) throw new Error(`Failed to load coupons (${res.status})`);
-      const data = await res.json();
+      if (!cres.ok) throw new Error(`Failed to load coupons (${cres.status})`);
+      const data = await cres.json();
       setCoupons(data.coupons ?? []);
+      if (sres.ok) {
+        const sdata = await sres.json();
+        const cfg = sdata.siteDiscount as {
+          active?: boolean;
+          type?: 'percentage' | 'fixed';
+          value?: number;
+          minSubtotal?: number | null;
+          label?: string | null;
+        } | null;
+        setSiteForm({
+          active: cfg?.active ?? false,
+          type: cfg?.type ?? 'percentage',
+          value: cfg ? String(cfg.value ?? '') : '',
+          minSubtotal: cfg?.minSubtotal ? String(cfg.minSubtotal) : '',
+          label: cfg?.label ?? '',
+        });
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -117,6 +138,34 @@ export default function DiscountsAdmin() {
     }
   }
 
+  async function saveSite(e: React.FormEvent) {
+    e.preventDefault();
+    setSiteBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/admin/site-discount', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          active: siteForm.active,
+          type: siteForm.type,
+          value: Number(siteForm.value),
+          minSubtotal: siteForm.minSubtotal ? Number(siteForm.minSubtotal) : null,
+          label: siteForm.label || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? 'Save failed');
+      setNotice(siteForm.active ? 'Site-wide discount is live.' : 'Site-wide discount turned off.');
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setSiteBusy(false);
+    }
+  }
+
   const activeCount = coupons.filter((c) => c.active).length;
 
   return (
@@ -134,6 +183,47 @@ export default function DiscountsAdmin() {
       {error && <div className="admin-prod__alert admin-prod__alert--err">{error}</div>}
       {notice && <div className="admin-prod__alert">{notice}</div>}
 
+      <section className="admin-dash__section">
+        <h2 className="admin-dash__title">Site-wide discount</h2>
+        <form className="admin-gc__create" onSubmit={saveSite}>
+          <label className="admin-field admin-field--check">
+            <input type="checkbox" checked={siteForm.active} onChange={(e) => setSiteForm((f) => ({ ...f, active: e.target.checked }))} />
+            <span className="admin-field__label">Enable site-wide discount</span>
+          </label>
+          <label className="admin-field">
+            <span className="admin-field__label">Type</span>
+            <select value={siteForm.type} onChange={(e) => setSiteForm((f) => ({ ...f, type: e.target.value as 'percentage' | 'fixed' }))}>
+              <option value="percentage">Percentage (%)</option>
+              <option value="fixed">Fixed amount (₦)</option>
+            </select>
+          </label>
+          <label className="admin-field">
+            <span className="admin-field__label">{siteForm.type === 'percentage' ? 'Percent off' : 'Naira off'}</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              value={siteForm.value}
+              onChange={(e) => setSiteForm((f) => ({ ...f, value: e.target.value }))}
+              placeholder={siteForm.type === 'percentage' ? '2' : '5000'}
+              required
+            />
+          </label>
+          <label className="admin-field">
+            <span className="admin-field__label">Min subtotal (optional)</span>
+            <input type="number" inputMode="numeric" min={0} value={siteForm.minSubtotal} onChange={(e) => setSiteForm((f) => ({ ...f, minSubtotal: e.target.value }))} placeholder="200000" />
+          </label>
+          <label className="admin-field">
+            <span className="admin-field__label">Label (shown to customers)</span>
+            <input value={siteForm.label} onChange={(e) => setSiteForm((f) => ({ ...f, label: e.target.value }))} placeholder="Today only: 2% off over ₦200,000" />
+          </label>
+          <button type="submit" className="btn btn--dark" disabled={siteBusy || !siteForm.value}>
+            {siteBusy ? 'Saving…' : 'Save site-wide discount'}
+          </button>
+        </form>
+      </section>
+
+      <h2 className="admin-dash__title">Coupon codes</h2>
       <form className="admin-gc__create" onSubmit={create}>
         <label className="admin-field">
           <span className="admin-field__label">Code</span>

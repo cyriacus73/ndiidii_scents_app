@@ -16,6 +16,8 @@ type AdminOrder = {
   giftCard?: { code: string; amount: number };
   discount: number;
   couponCode?: string;
+  siteDiscount: number;
+  siteDiscountLabel?: string;
   total: number;
   method: string;
 };
@@ -285,10 +287,16 @@ function OrderDrawer({
                   <dt>Subtotal</dt>
                   <dd>{naira(order.subtotal)}</dd>
                 </div>
-                {order.discount > 0 && (
+                {order.siteDiscount > 0 && (
                   <div className="admin-order__kv">
-                    <dt>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</dt>
-                    <dd>−{naira(order.discount)}</dd>
+                    <dt>{order.siteDiscountLabel || 'Site-wide discount'}</dt>
+                    <dd>−{naira(order.siteDiscount)}</dd>
+                  </div>
+                )}
+                {order.couponCode && (
+                  <div className="admin-order__kv">
+                    <dt>Discount ({order.couponCode})</dt>
+                    <dd>−{naira(Math.max(0, order.discount - order.siteDiscount))}</dd>
                   </div>
                 )}
                 <div className="admin-order__kv">

@@ -115,6 +115,8 @@ export const orders = pgTable(
     giftCardCode: text('gift_card_code'),
     discount: integer('discount').notNull().default(0),
     couponCode: text('coupon_code'),
+    siteDiscount: integer('site_discount').notNull().default(0),
+    siteDiscountLabel: text('site_discount_label'),
     deliveryName: text('delivery_name'),
     deliveryPhone: text('delivery_phone'),
     deliveryAddress: text('delivery_address'),
@@ -225,6 +227,20 @@ export const coupons = pgTable('coupons', {
   active: boolean('active').notNull().default(true),
   expiresAt: timestamp('expires_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+/* ------------------------------------------------------------------ *
+ * Site-wide discount (single-row config; applies automatically, no code)
+ * ------------------------------------------------------------------ */
+
+export const siteDiscount = pgTable('site_discount', {
+  id: integer('id').primaryKey().default(1), // always 1 — one active promo at a time
+  active: boolean('active').notNull().default(false),
+  type: text('type').notNull().default('percentage'), // 'percentage' | 'fixed'
+  value: integer('value').notNull().default(0), // percent 0-100, or fixed naira
+  minSubtotal: integer('min_subtotal'), // null = any order
+  label: text('label'),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
 /* ------------------------------------------------------------------ *

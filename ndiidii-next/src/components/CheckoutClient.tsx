@@ -13,7 +13,7 @@ import {
   type Tier,
 } from '@/lib/store.config';
 import { formatNaira } from '@/lib/format';
-import { payloadFromCart, quoteFromCart, totalsOf } from '@/lib/quote';
+import { payloadFromCart, quoteFromCart, totalsOf, computeSiteDiscount, type SiteDiscountConfig } from '@/lib/quote';
 import ProductImage from '@/components/ProductImage';
 import Monogram from '@/components/Monogram';
 import { authClient } from '@/lib/auth-client';
@@ -52,9 +52,11 @@ function LineNames({ slugs, catalog }: { slugs: string[]; catalog: { slug: strin
 export default function CheckoutClient({
   catalog,
   testMode = false,
+  siteDiscount = null,
 }: {
   catalog: { slug: string; name: string; imageUrl: string | null }[];
   testMode?: boolean;
+  siteDiscount?: SiteDiscountConfig | null;
 }) {
   const {
     lines,
@@ -152,8 +154,10 @@ export default function CheckoutClient({
     perfume: (tier) => `${tier !== null ? TIER_LABEL[tier] : 'Perfume'} · ${BOX_SIZE} decants`,
     oil: oilLabel,
   });
+  const siteD = computeSiteDiscount(siteDiscount, quoteLines.reduce((n, l) => n + l.qty * l.price, 0));
+  const siteDiscountAmount = siteD ? siteD.discount : 0;
   const couponDiscount = couponApplied ? couponApplied.discount : 0;
-  const totals = totalsOf(quoteLines, couponDiscount);
+  const totals = totalsOf(quoteLines, siteDiscountAmount + couponDiscount);
   const giftCredit = giftApplied ? Math.min(giftApplied.balance, totals.grandTotal) : 0;
   const total = totals.grandTotal - giftCredit;
   const checkoutReady = canCheckout();
@@ -405,6 +409,7 @@ export default function CheckoutClient({
             <div className="csummary">
               <p className="csummary__title eyebrow">Order Summary</p>
               <div className="csummary__row"><span>{totals.itemCount} item{totals.itemCount > 1 ? 's' : ''}</span><span>{formatNaira(totals.subtotal)}</span></div>
+              {siteD && <div className="csummary__row csummary__row--gift"><span>{siteD.label}</span><span>−{formatNaira(siteD.discount)}</span></div>}
               {couponApplied && <div className="csummary__row csummary__row--gift"><span>Discount ({couponApplied.code})</span><span>−{formatNaira(couponApplied.discount)}</span></div>}
               <div className="csummary__row"><span>Shipping</span><span>{totals.shipping === 0 ? 'Free' : formatNaira(totals.shipping)}</span></div>
               <div className="csummary__row"><span>VAT (7.5%)</span><span>{formatNaira(totals.vat)}</span></div>

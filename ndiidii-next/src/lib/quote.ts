@@ -72,6 +72,26 @@ export function totalsOf(lines: QuoteLine[], discount = 0): QuoteTotals {
   return { subtotal, discount: discountApplied, shipping, vat, grandTotal: preVat + vat, itemCount };
 }
 
+export interface SiteDiscountConfig {
+  active: boolean;
+  type: 'percentage' | 'fixed';
+  value: number;
+  minSubtotal: number | null;
+  label: string;
+}
+
+/** Compute the automatic site-wide discount for a subtotal (no code needed). */
+export function computeSiteDiscount(
+  cfg: SiteDiscountConfig | null | undefined,
+  subtotal: number,
+): { discount: number; label: string } | null {
+  if (!cfg || !cfg.active || cfg.value <= 0) return null;
+  if (cfg.minSubtotal !== null && subtotal < cfg.minSubtotal) return null;
+  const discount = cfg.type === 'percentage' ? Math.round((subtotal * cfg.value) / 100) : Math.min(cfg.value, subtotal);
+  if (discount <= 0) return null;
+  return { discount, label: cfg.label || 'Site-wide discount' };
+}
+
 /** Strip the cart down to what the server needs to reprice it. */
 export function payloadFromCart(
   lines: CartLine[],

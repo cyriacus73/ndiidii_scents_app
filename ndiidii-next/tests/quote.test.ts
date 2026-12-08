@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { totalsOf } from '../src/lib/quote';
+import { totalsOf, computeSiteDiscount } from '../src/lib/quote';
 
 const line = (qty: number, price: number) => ({ label: 'Perfume set', detail: 'Tier 1', qty, price });
 
@@ -33,4 +33,17 @@ test('totalsOf: itemCount sums quantities', () => {
   const t = totalsOf([line(2, 1000), line(3, 2000)]);
   assert.equal(t.subtotal, 8000);
   assert.equal(t.itemCount, 5);
+});
+
+test('computeSiteDiscount: percentage above a min subtotal', () => {
+  const cfg = { active: true, type: 'percentage' as const, value: 2, minSubtotal: 200000, label: 'Today: 2% off' };
+  assert.equal(computeSiteDiscount(cfg, 100000), null);
+  const d = computeSiteDiscount(cfg, 250000)!;
+  assert.equal(d.discount, 5000);
+  assert.equal(d.label, 'Today: 2% off');
+});
+
+test('computeSiteDiscount: inactive config returns null', () => {
+  const cfg = { active: false, type: 'percentage' as const, value: 2, minSubtotal: null, label: '' };
+  assert.equal(computeSiteDiscount(cfg, 250000), null);
 });

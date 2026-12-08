@@ -30,6 +30,8 @@ export type AccountOrder = {
   giftCard?: { code: string; amount: number };
   discount: number;
   couponCode?: string;
+  siteDiscount: number;
+  siteDiscountLabel?: string;
   total: number;
   method: string;
 };

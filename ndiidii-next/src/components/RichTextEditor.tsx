@@ -102,8 +102,8 @@ export default function RichTextEditor({ value, onChange }: { value: string; onC
         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={addLink} title="Add link" disabled={!hasSelection}>
           Link
         </button>
-        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={clearFormat} title="Clear formatting">
-          Clear
+        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={clearFormat} title="Remove all formatting from the selection" disabled={!hasSelection}>
+          Clear formatting
         </button>
       </div>
       <div

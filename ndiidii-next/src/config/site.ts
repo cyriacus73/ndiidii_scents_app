@@ -5,6 +5,10 @@
  * Ported from ndiidii-web/src/config/site.js.
  */
 
+// Public base URL — set NEXT_PUBLIC_SITE_URL in .env for production (sitemap, OG, canonical).
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://ndiidii.com').replace(/\/+$/, '');
+export const SITE_NAME = 'Ndiidii Scents';
+
 // Sections/links drawn in the mockup that are outside the agreed scope.
 // All true = identical to the mockup. Set to false to remove them from the site.
 export const FEATURES = {

@@ -63,6 +63,25 @@ async function PerfumeBody({ params }: { params: Promise<{ slug: string }> }) {
 
   return (
     <div className="container pdp">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: p.name,
+            description: p.scentProfile ?? p.description ?? undefined,
+            brand: p.brand ? { '@type': 'Brand', name: p.brand } : undefined,
+            image: p.imageUrl ?? undefined,
+            offers: {
+              '@type': 'Offer',
+              priceCurrency: 'NGN',
+              price: p.bottlePrice ?? decantPrice ?? undefined,
+              availability: p.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            },
+          }),
+        }}
+      />
       <nav className="pdp__crumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link> / <Link href="/shop">Shop</Link> / <span>{p.name}</span>
       </nav>

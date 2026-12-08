@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Amiri, Manrope } from 'next/font/google';
+import { SITE_NAME, SITE_URL } from '@/config/site';
 import '@/styles/tokens.css';
 import '@/styles/global.css';
 import '@/styles/home.css';
@@ -32,9 +33,19 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: 'Ndiidii Scents — Middle Eastern Perfume Decants',
   description:
     'Middle Eastern perfume decants, curated by tier and built one collection at a time. Quiet luxury, poured exactly.',
+  openGraph: {
+    type: 'website',
+    siteName: SITE_NAME,
+    title: 'Ndiidii Scents — Middle Eastern Perfume Decants',
+    description:
+      'Middle Eastern perfume decants, curated by tier and built one collection at a time. Quiet luxury, poured exactly.',
+    url: SITE_URL,
+  },
+  twitter: { card: 'summary_large_image' },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

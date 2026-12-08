@@ -11,6 +11,7 @@ type Coupon = {
   maxUses: number | null;
   usedCount: number;
   active: boolean;
+  startsAt: string | null;
   expiresAt: string | null;
   createdAt: string;
 };
@@ -31,6 +32,7 @@ export default function DiscountsAdmin() {
   const [value, setValue] = useState('');
   const [minSubtotal, setMinSubtotal] = useState('');
   const [maxUses, setMaxUses] = useState('');
+  const [startsAt, setStartsAt] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
 
   // Site-wide discount (single promo, no code)
@@ -94,6 +96,7 @@ export default function DiscountsAdmin() {
           value: Number(value),
           minSubtotal: minSubtotal ? Number(minSubtotal) : null,
           maxUses: maxUses ? Number(maxUses) : null,
+          startsAt: startsAt || null,
           expiresAt: expiresAt || null,
         }),
       });
@@ -104,6 +107,7 @@ export default function DiscountsAdmin() {
       setValue('');
       setMinSubtotal('');
       setMaxUses('');
+      setStartsAt('');
       setExpiresAt('');
       await load();
     } catch (e) {
@@ -264,6 +268,10 @@ export default function DiscountsAdmin() {
           <input type="number" inputMode="numeric" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} placeholder="100" />
         </label>
         <label className="admin-field">
+          <span className="admin-field__label">Starts (optional)</span>
+          <input type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+        </label>
+        <label className="admin-field">
           <span className="admin-field__label">Expires (optional)</span>
           <input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
         </label>
@@ -285,6 +293,7 @@ export default function DiscountsAdmin() {
                 <th>Value</th>
                 <th>Min order</th>
                 <th>Uses</th>
+                <th>Starts</th>
                 <th>Expires</th>
                 <th>Status</th>
                 <th></th>
@@ -297,6 +306,7 @@ export default function DiscountsAdmin() {
                   <td className="admin-prod__name">{c.type === 'percentage' ? `${c.value}%` : naira(c.value)}</td>
                   <td>{c.minSubtotal ? naira(c.minSubtotal) : '—'}</td>
                   <td>{c.maxUses ? `${c.usedCount}/${c.maxUses}` : c.usedCount}</td>
+                  <td className="u-muted">{fmtDate(c.startsAt)}</td>
                   <td className="u-muted">{fmtDate(c.expiresAt)}</td>
                   <td>
                     <button type="button" className={`admin-coupon__toggle ${c.active ? 'is-on' : ''}`} onClick={() => toggle(c)}>

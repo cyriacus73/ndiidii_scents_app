@@ -34,6 +34,7 @@ export async function POST(request: Request) {
       value: Math.round(value),
       minSubtotal: body?.minSubtotal ? Number(body.minSubtotal) : null,
       maxUses: body?.maxUses ? Number(body.maxUses) : null,
+      startsAt: body?.startsAt || null,
       expiresAt: body?.expiresAt || null,
     });
     return NextResponse.json({ ok: true, coupon }, { status: 201 });
@@ -53,12 +54,14 @@ export async function PATCH(request: Request) {
     minSubtotal?: number | null;
     maxUses?: number | null;
     active?: boolean;
+    startsAt?: string | null;
     expiresAt?: string | null;
   } = {};
   if (body?.value !== undefined && body.value !== null && body.value !== '') patch.value = Math.round(Number(body.value));
   if (body?.minSubtotal !== undefined) patch.minSubtotal = body.minSubtotal ? Number(body.minSubtotal) : null;
   if (body?.maxUses !== undefined) patch.maxUses = body.maxUses ? Number(body.maxUses) : null;
   if (body?.active !== undefined) patch.active = Boolean(body.active);
+  if (body?.startsAt !== undefined) patch.startsAt = body.startsAt ? String(body.startsAt) : null;
   if (body?.expiresAt !== undefined) patch.expiresAt = body.expiresAt ? String(body.expiresAt) : null;
   try {
     const ok = await updateCoupon(id, patch);

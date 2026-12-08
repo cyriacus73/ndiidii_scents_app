@@ -225,6 +225,7 @@ export const coupons = pgTable('coupons', {
   maxUses: integer('max_uses'), // null = unlimited
   usedCount: integer('used_count').notNull().default(0),
   active: boolean('active').notNull().default(true),
+  startsAt: timestamp('starts_at'),
   expiresAt: timestamp('expires_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });

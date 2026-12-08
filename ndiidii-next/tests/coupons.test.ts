@@ -99,6 +99,11 @@ test('listCoupons returns newest first', async () => {
   assert.equal(list[0].code, 'B');
 });
 
+test('applyCoupon before its start date → not ok', async () => {
+  await createCoupon({ code: 'FUTURE', type: 'percentage', value: 10, startsAt: new Date(Date.now() + 86400000).toISOString() });
+  assert.equal((await applyCoupon('FUTURE', 100000)).ok, false);
+});
+
 test('totalsOf applies discount before shipping + VAT', () => {
   const lines: QuoteLine[] = [{ label: 'Perfume set', detail: 'Tier One · 4 decants', qty: 1, price: 100000 }];
   const t = totalsOf(lines, 10000);

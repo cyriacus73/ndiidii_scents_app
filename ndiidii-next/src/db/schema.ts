@@ -44,12 +44,21 @@ export const perfumes = pgTable(
     baseNotes: text('base_notes'),
     season: text('season'),
     occasion: text('occasion'),
+    category: text('category'), // free-form product category (managed in /admin/categories)
     description: text('description'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at').defaultNow().notNull(),
   },
   (t) => [index('perfumes_brand_idx').on(t.brand), index('perfumes_tier_idx').on(t.tier)],
 );
+
+/* Product categories — the client's free-form taxonomy (e.g. "Oud", "Floral").
+   `perfumes.category` stores the category NAME; this table is the managed list. */
+export const categories = pgTable('categories', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull().unique(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
 
 export const oils = pgTable(
   'oils',

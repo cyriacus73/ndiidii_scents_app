@@ -3,7 +3,7 @@
  * Extracted from the admin products route so the edge cases are unit-testable.
  */
 
-const PERFUME_TEXT = ['name', 'brand', 'gender', 'imageUrl', 'scentProfile', 'inspiredBy', 'topNotes', 'heartNotes', 'baseNotes', 'season', 'occasion', 'description'] as const;
+const PERFUME_TEXT = ['name', 'brand', 'gender', 'category', 'imageUrl', 'scentProfile', 'inspiredBy', 'topNotes', 'heartNotes', 'baseNotes', 'season', 'occasion', 'description'] as const;
 const PERFUME_INT = ['tier', 'bottlePrice'] as const;
 const OIL_TEXT = ['name', 'brand', 'gender', 'category'] as const;
 

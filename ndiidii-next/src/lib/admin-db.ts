@@ -24,6 +24,7 @@ export type PerfumeEditable = {
   baseNotes: string | null;
   season: string | null;
   occasion: string | null;
+  category: string | null;
   description: string | null;
 };
 

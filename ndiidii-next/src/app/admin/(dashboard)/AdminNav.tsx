@@ -6,7 +6,10 @@ import { useRouter, usePathname } from 'next/navigation';
 
 const LINKS = [
   { href: '/admin/products', label: 'Products' },
+  { href: '/admin/categories', label: 'Categories' },
+  { href: '/admin/import', label: 'Import' },
   { href: '/admin/orders', label: 'Orders' },
+  { href: '/admin/customers', label: 'Customers' },
   { href: '/admin/discounts', label: 'Discounts' },
   { href: '/admin/gift-cards', label: 'Gift cards' },
   { href: '/admin/blog', label: 'Blog' },

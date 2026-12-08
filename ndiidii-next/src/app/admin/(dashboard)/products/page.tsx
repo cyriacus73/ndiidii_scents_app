@@ -37,6 +37,7 @@ const PERFUME_FIELDS: FieldDef[] = [
   { key: 'baseNotes', label: 'Base Notes', type: 'textarea' },
   { key: 'season', label: 'Season', type: 'text' },
   { key: 'occasion', label: 'Occasion', type: 'text' },
+  { key: 'category', label: 'Category', type: 'text', datalist: [] },
   { key: 'description', label: 'Description', type: 'textarea' },
 ];
 
@@ -74,6 +75,7 @@ interface PerfumeRow {
   baseNotes: string | null;
   season: string | null;
   occasion: string | null;
+  category: string | null;
   description: string | null;
 }
 interface OilRow {
@@ -100,6 +102,7 @@ export default function ProductsAdmin() {
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ mode: 'edit' | 'add'; kind: 'perfume' | 'oil'; row: PerfumeRow | OilRow | null } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [categories, setCategories] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -114,6 +117,15 @@ export default function ProductsAdmin() {
       const data = await res.json();
       setPerfumes(data.perfumes ?? []);
       setOils(data.oils ?? []);
+      try {
+        const cres = await fetch('/api/admin/categories');
+        if (cres.ok) {
+          const cdata = await cres.json();
+          setCategories((cdata.categories ?? []).map((c: { name: string }) => c.name));
+        }
+      } catch {
+        /* categories are optional — the field stays editable as free text */
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -125,7 +137,10 @@ export default function ProductsAdmin() {
     load();
   }, [load]);
 
-  const fields = kind === 'perfume' ? PERFUME_FIELDS : OIL_FIELDS;
+  const fields = useMemo(() => {
+    if (kind !== 'perfume') return OIL_FIELDS;
+    return PERFUME_FIELDS.map((f) => (f.key === 'category' ? { ...f, datalist: categories } : f));
+  }, [kind, categories]);
   const rows = kind === 'perfume' ? perfumes : oils;
 
   const filtered = useMemo(() => {

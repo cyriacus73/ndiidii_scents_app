@@ -33,7 +33,7 @@ checkout. Discovery sets stay separate, complete-only entries.
 - Wishlist (hearts on cards + PDPs, header count, `/wishlist` page)
 - Cross-sells ("You may also like" rails on product pages)
 - Request-a-perfume (public form + admin Requests screen)
-- Admin dashboard (products, orders, discounts, gift cards, blog, newsletter, requests, analytics)
+- Admin dashboard (products, categories, CSV import, orders, customers, discounts, gift cards, blog, newsletter, requests, analytics)
 
 **Not built yet** (deferred — scope and prices in `docs/PRICING-EXTRAS.md`)
 - Email sending (receipts, password reset, gift-card code delivery) — blocked on provider choice

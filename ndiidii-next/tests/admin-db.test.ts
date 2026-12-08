@@ -23,6 +23,7 @@ const perfume = (over: Partial<Parameters<typeof createPerfume>[0]> = {}) => ({
   baseNotes: null,
   season: null,
   occasion: null,
+  category: null,
   description: null,
   ...over,
 });

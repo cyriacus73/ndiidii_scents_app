@@ -18,6 +18,7 @@ import '@/styles/account.css';
 import '@/styles/blog.css';
 import '@/styles/wishlist.css';
 import '@/styles/request.css';
+import '@/styles/admin-list.css';
 
 const amiri = Amiri({
   subsets: ['latin'],

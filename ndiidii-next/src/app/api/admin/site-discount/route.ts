@@ -30,6 +30,7 @@ export async function PUT(request: Request) {
       value: Math.round(value),
       minSubtotal: body?.minSubtotal ? Number(body.minSubtotal) : null,
       label: body?.label ? String(body.label).trim() : null,
+      expiresAt: body?.expiresAt || null,
     });
     return NextResponse.json({ ok: true, siteDiscount: config });
   } catch (err) {

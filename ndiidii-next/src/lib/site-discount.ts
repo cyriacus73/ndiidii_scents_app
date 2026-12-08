@@ -15,6 +15,7 @@ function toConfig(r: Row | null): SiteDiscountConfig | null {
     value: r.value,
     minSubtotal: r.minSubtotal,
     label: r.label ?? '',
+    expiresAt: r.expiresAt ? r.expiresAt.toISOString() : null,
   };
 }
 
@@ -30,6 +31,7 @@ export interface SiteDiscountInput {
   value: number;
   minSubtotal?: number | null;
   label?: string | null;
+  expiresAt?: string | null;
 }
 
 /** Create or update the single site-wide discount row. */
@@ -43,6 +45,7 @@ export async function upsertSiteDiscount(input: SiteDiscountInput): Promise<Site
       value: input.value,
       minSubtotal: input.minSubtotal ?? null,
       label: input.label ?? null,
+      expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
       updatedAt: new Date(),
     })
     .onConflictDoUpdate({
@@ -53,6 +56,7 @@ export async function upsertSiteDiscount(input: SiteDiscountInput): Promise<Site
         value: input.value,
         minSubtotal: input.minSubtotal ?? null,
         label: input.label ?? null,
+        expiresAt: input.expiresAt ? new Date(input.expiresAt) : null,
         updatedAt: new Date(),
       },
     })

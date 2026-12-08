@@ -36,7 +36,7 @@ test('totalsOf: itemCount sums quantities', () => {
 });
 
 test('computeSiteDiscount: percentage above a min subtotal', () => {
-  const cfg = { active: true, type: 'percentage' as const, value: 2, minSubtotal: 200000, label: 'Today: 2% off' };
+  const cfg = { active: true, type: 'percentage' as const, value: 2, minSubtotal: 200000, label: 'Today: 2% off', expiresAt: null };
   assert.equal(computeSiteDiscount(cfg, 100000), null);
   const d = computeSiteDiscount(cfg, 250000)!;
   assert.equal(d.discount, 5000);
@@ -44,6 +44,11 @@ test('computeSiteDiscount: percentage above a min subtotal', () => {
 });
 
 test('computeSiteDiscount: inactive config returns null', () => {
-  const cfg = { active: false, type: 'percentage' as const, value: 2, minSubtotal: null, label: '' };
+  const cfg = { active: false, type: 'percentage' as const, value: 2, minSubtotal: null, label: '', expiresAt: null };
+  assert.equal(computeSiteDiscount(cfg, 250000), null);
+});
+
+test('computeSiteDiscount: expired config returns null', () => {
+  const cfg = { active: true, type: 'percentage' as const, value: 2, minSubtotal: null, label: '', expiresAt: new Date(Date.now() - 1000).toISOString() };
   assert.equal(computeSiteDiscount(cfg, 250000), null);
 });

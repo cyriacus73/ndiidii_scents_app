@@ -78,6 +78,7 @@ export interface SiteDiscountConfig {
   value: number;
   minSubtotal: number | null;
   label: string;
+  expiresAt: string | null;
 }
 
 /** Compute the automatic site-wide discount for a subtotal (no code needed). */
@@ -86,6 +87,7 @@ export function computeSiteDiscount(
   subtotal: number,
 ): { discount: number; label: string } | null {
   if (!cfg || !cfg.active || cfg.value <= 0) return null;
+  if (cfg.expiresAt && new Date(cfg.expiresAt).getTime() < Date.now()) return null;
   if (cfg.minSubtotal !== null && subtotal < cfg.minSubtotal) return null;
   const discount = cfg.type === 'percentage' ? Math.round((subtotal * cfg.value) / 100) : Math.min(cfg.value, subtotal);
   if (discount <= 0) return null;

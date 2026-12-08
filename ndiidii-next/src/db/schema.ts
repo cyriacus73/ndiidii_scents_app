@@ -240,6 +240,7 @@ export const siteDiscount = pgTable('site_discount', {
   value: integer('value').notNull().default(0), // percent 0-100, or fixed naira
   minSubtotal: integer('min_subtotal'), // null = any order
   label: text('label'),
+  expiresAt: timestamp('expires_at'),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 

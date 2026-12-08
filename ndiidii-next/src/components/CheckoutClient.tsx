@@ -154,7 +154,9 @@ export default function CheckoutClient({
     perfume: (tier) => `${tier !== null ? TIER_LABEL[tier] : 'Perfume'} · ${BOX_SIZE} decants`,
     oil: oilLabel,
   });
-  const siteD = computeSiteDiscount(siteDiscount, quoteLines.reduce((n, l) => n + l.qty * l.price, 0));
+  const grossSubtotal = quoteLines.reduce((n, l) => n + l.qty * l.price, 0);
+  const siteExpired = siteDiscount?.expiresAt ? new Date(siteDiscount.expiresAt).getTime() < Date.now() : false;
+  const siteD = computeSiteDiscount(siteDiscount, grossSubtotal);
   const siteDiscountAmount = siteD ? siteD.discount : 0;
   const couponDiscount = couponApplied ? couponApplied.discount : 0;
   const totals = totalsOf(quoteLines, siteDiscountAmount + couponDiscount);
@@ -171,6 +173,20 @@ export default function CheckoutClient({
       </nav>
 
       <h1 className="serif checkout__title">Checkout</h1>
+
+      {siteDiscount?.active && !siteExpired && !isEmpty && (
+        <div className="csite">
+          {siteD ? (
+            <p className="csite__live">
+              🎉 {siteD.label} — {formatNaira(siteD.discount)} off, applied automatically.
+            </p>
+          ) : (
+            <p className="csite__hint">
+              {siteDiscount.label || 'A discount is live'} — spend {formatNaira((siteDiscount.minSubtotal ?? 0) - grossSubtotal)} more to unlock it.
+            </p>
+          )}
+        </div>
+      )}
 
       {isEmpty ? (
         <div className="checkout__empty">

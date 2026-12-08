@@ -34,7 +34,7 @@ export default function DiscountsAdmin() {
   const [expiresAt, setExpiresAt] = useState('');
 
   // Site-wide discount (single promo, no code)
-  const [siteForm, setSiteForm] = useState({ active: false, type: 'percentage' as 'percentage' | 'fixed', value: '', minSubtotal: '', label: '' });
+  const [siteForm, setSiteForm] = useState({ active: false, type: 'percentage' as 'percentage' | 'fixed', value: '', minSubtotal: '', label: '', expiresAt: '' });
   const [siteBusy, setSiteBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -57,6 +57,7 @@ export default function DiscountsAdmin() {
           value?: number;
           minSubtotal?: number | null;
           label?: string | null;
+          expiresAt?: string | null;
         } | null;
         setSiteForm({
           active: cfg?.active ?? false,
@@ -64,6 +65,7 @@ export default function DiscountsAdmin() {
           value: cfg ? String(cfg.value ?? '') : '',
           minSubtotal: cfg?.minSubtotal ? String(cfg.minSubtotal) : '',
           label: cfg?.label ?? '',
+          expiresAt: cfg?.expiresAt ? cfg.expiresAt.slice(0, 10) : '',
         });
       }
     } catch (e) {
@@ -153,6 +155,7 @@ export default function DiscountsAdmin() {
           value: Number(siteForm.value),
           minSubtotal: siteForm.minSubtotal ? Number(siteForm.minSubtotal) : null,
           label: siteForm.label || null,
+          expiresAt: siteForm.expiresAt || null,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -216,6 +219,10 @@ export default function DiscountsAdmin() {
           <label className="admin-field">
             <span className="admin-field__label">Label (shown to customers)</span>
             <input value={siteForm.label} onChange={(e) => setSiteForm((f) => ({ ...f, label: e.target.value }))} placeholder="Today only: 2% off over ₦200,000" />
+          </label>
+          <label className="admin-field">
+            <span className="admin-field__label">Expires (optional)</span>
+            <input type="date" value={siteForm.expiresAt} onChange={(e) => setSiteForm((f) => ({ ...f, expiresAt: e.target.value }))} />
           </label>
           <button type="submit" className="btn btn--dark" disabled={siteBusy || !siteForm.value}>
             {siteBusy ? 'Saving…' : 'Save site-wide discount'}

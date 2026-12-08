@@ -66,3 +66,44 @@ export async function verifySession(): Promise<boolean> {
 }
 
 export { SESSION_TTL_SECONDS };
+
+/* ----------------------------- rate limiting ----------------------------- */
+
+const attempts = new Map<string, { count: number; resetAt: number }>();
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
+
+/** True when this IP has exceeded the failed-attempt limit and is locked out. */
+export function isLocked(ip: string): boolean {
+  const a = attempts.get(ip);
+  if (!a) return false;
+  if (Date.now() >= a.resetAt) {
+    attempts.delete(ip);
+    return false;
+  }
+  return a.count >= MAX_ATTEMPTS;
+}
+
+/** Record a failed attempt; after MAX_ATTEMPTS the IP is locked for LOCKOUT_MS. */
+export function recordFailure(ip: string): void {
+  const now = Date.now();
+  const a = attempts.get(ip);
+  if (!a || now >= a.resetAt) {
+    attempts.set(ip, { count: 1, resetAt: now + LOCKOUT_MS });
+    return;
+  }
+  a.count += 1;
+  if (a.count >= MAX_ATTEMPTS) a.resetAt = now + LOCKOUT_MS;
+}
+
+/** Clear the counter after a successful login. */
+export function clearAttempts(ip: string): void {
+  attempts.delete(ip);
+}
+
+/** Best-effort client IP from common proxy headers. */
+export function clientIp(request: Request): string {
+  const fwd = request.headers.get('x-forwarded-for');
+  if (fwd) return fwd.split(',')[0].trim();
+  return request.headers.get('x-real-ip')?.trim() || 'unknown';
+}

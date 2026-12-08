@@ -5,9 +5,18 @@ import {
   createSession,
   SESSION_COOKIE,
   SESSION_TTL_SECONDS,
+  isLocked,
+  recordFailure,
+  clearAttempts,
+  clientIp,
 } from '@/lib/admin-auth';
 
 export async function POST(request: Request) {
+  const ip = clientIp(request);
+  if (isLocked(ip)) {
+    return NextResponse.json({ ok: false, error: 'Too many attempts. Try again in a few minutes.' }, { status: 429 });
+  }
+
   let password = '';
   try {
     password = String((await request.json())?.password ?? '');
@@ -16,8 +25,11 @@ export async function POST(request: Request) {
   }
 
   if (!verifyPassword(password)) {
+    recordFailure(ip);
     return NextResponse.json({ ok: false, error: 'Incorrect password' }, { status: 401 });
   }
+
+  clearAttempts(ip);
 
   const store = await cookies();
   store.set(SESSION_COOKIE, createSession(), {

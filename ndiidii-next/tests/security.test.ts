@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { getDb, closeDb } from '../src/db';
-import { verifyPassword, createSession } from '../src/lib/admin-auth';
+import { verifyPassword, createSession, isLocked, recordFailure, clearAttempts } from '../src/lib/admin-auth';
 import { createPost, listPublishedPosts, listAllPosts } from '../src/lib/blog';
 import { subscribe, listSubscribers } from '../src/lib/newsletter';
 
@@ -47,6 +47,17 @@ test('createSession tokens are signed with the admin secret (tamper-proof)', () 
     .update(Buffer.from(fp, 'base64url').toString('utf8'))
     .digest('base64url');
   assert.notEqual(fs, forgedExpected, 'replayed signature does not validate a different payload');
+});
+
+test('login rate limit locks an IP after 5 failures, then clears on reset', () => {
+  const ip = '203.0.113.7';
+  assert.equal(isLocked(ip), false);
+  for (let i = 0; i < 4; i++) recordFailure(ip);
+  assert.equal(isLocked(ip), false, 'still open after 4 failures');
+  recordFailure(ip);
+  assert.equal(isLocked(ip), true, 'locked after 5 failures');
+  clearAttempts(ip);
+  assert.equal(isLocked(ip), false, 'unlocked after reset');
 });
 
 /* ---------------- blog (draft privacy, slug safety) ---------------- */

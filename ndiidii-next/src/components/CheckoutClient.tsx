@@ -182,7 +182,7 @@ export default function CheckoutClient({
             </p>
           ) : (
             <p className="csite__hint">
-              {siteDiscount.label || 'A discount is live'} — spend {formatNaira((siteDiscount.minSubtotal ?? 0) - grossSubtotal)} more to unlock it.
+              {siteDiscount.label || 'A discount is live'}: {siteDiscount.type === 'percentage' ? `${siteDiscount.value}% off` : `${formatNaira(siteDiscount.value)} off`} orders over {formatNaira(siteDiscount.minSubtotal ?? 0)} — spend {formatNaira((siteDiscount.minSubtotal ?? 0) - grossSubtotal)} more to unlock.
             </p>
           )}
         </div>

@@ -49,21 +49,27 @@ export interface QuoteLine {
 
 export interface QuoteTotals {
   subtotal: number;
+  /** Coupon discount applied to the subtotal (0 when no code is used). */
+  discount: number;
   shipping: number;
   vat: number;
   grandTotal: number;
   itemCount: number;
 }
 
-/** Shipping + VAT + total for a set of priced lines. */
-export function totalsOf(lines: QuoteLine[]): QuoteTotals {
+/**
+ * Shipping + VAT + total for a set of priced lines.
+ * `discount` (naira) is taken off the subtotal before shipping and VAT.
+ */
+export function totalsOf(lines: QuoteLine[], discount = 0): QuoteTotals {
   const subtotal = lines.reduce((n, l) => n + l.qty * l.price, 0);
-  const shipping =
-    subtotal <= 0 ? 0 : subtotal >= FREE_SHIPPING_THRESHOLD_NGN ? 0 : SHIPPING_FLAT_NGN;
-  const preVat = subtotal + shipping;
+  const discountApplied = Math.max(0, Math.min(discount, subtotal));
+  const net = subtotal - discountApplied;
+  const shipping = net <= 0 ? 0 : net >= FREE_SHIPPING_THRESHOLD_NGN ? 0 : SHIPPING_FLAT_NGN;
+  const preVat = net + shipping;
   const vat = Math.round(preVat * VAT_RATE);
   const itemCount = lines.reduce((n, l) => n + l.qty, 0);
-  return { subtotal, shipping, vat, grandTotal: preVat + vat, itemCount };
+  return { subtotal, discount: discountApplied, shipping, vat, grandTotal: preVat + vat, itemCount };
 }
 
 /** Strip the cart down to what the server needs to reprice it. */

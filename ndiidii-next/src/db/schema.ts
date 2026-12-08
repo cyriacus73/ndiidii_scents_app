@@ -113,6 +113,8 @@ export const orders = pgTable(
     grandTotal: integer('grand_total').notNull().default(0),
     amountCharged: integer('amount_charged').notNull().default(0),
     giftCardCode: text('gift_card_code'),
+    discount: integer('discount').notNull().default(0),
+    couponCode: text('coupon_code'),
     deliveryName: text('delivery_name'),
     deliveryPhone: text('delivery_phone'),
     deliveryAddress: text('delivery_address'),
@@ -205,6 +207,23 @@ export const newsletterSubscribers = pgTable('newsletter_subscribers', {
   id: serial('id').primaryKey(),
   email: text('email').notNull().unique(),
   status: text('status').notNull().default('subscribed'), // 'subscribed' | 'unsubscribed'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+/* ------------------------------------------------------------------ *
+ * Coupons / discount codes
+ * ------------------------------------------------------------------ */
+
+export const coupons = pgTable('coupons', {
+  id: serial('id').primaryKey(),
+  code: text('code').notNull().unique(),
+  type: text('type').notNull(), // 'percentage' | 'fixed'
+  value: integer('value').notNull(), // percentage 0-100, or fixed naira
+  minSubtotal: integer('min_subtotal'), // minimum order subtotal, null = none
+  maxUses: integer('max_uses'), // null = unlimited
+  usedCount: integer('used_count').notNull().default(0),
+  active: boolean('active').notNull().default(true),
+  expiresAt: timestamp('expires_at'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 

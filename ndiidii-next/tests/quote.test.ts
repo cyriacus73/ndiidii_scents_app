@@ -5,7 +5,7 @@ import { totalsOf } from '../src/lib/quote';
 const line = (qty: number, price: number) => ({ label: 'Perfume set', detail: 'Tier 1', qty, price });
 
 test('totalsOf: empty cart → all zero', () => {
-  assert.deepEqual(totalsOf([]), { subtotal: 0, shipping: 0, vat: 0, grandTotal: 0, itemCount: 0 });
+  assert.deepEqual(totalsOf([]), { subtotal: 0, discount: 0, shipping: 0, vat: 0, grandTotal: 0, itemCount: 0 });
 });
 
 test('totalsOf: below threshold charges ₦2,500 shipping + 7.5% VAT on (subtotal+shipping)', () => {

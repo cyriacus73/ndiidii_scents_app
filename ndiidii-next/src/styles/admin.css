@@ -761,6 +761,23 @@
   margin-bottom: 1px;
 }
 
+/* coupon status toggle */
+.admin-coupon__toggle {
+  border: 1px solid var(--line-light);
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fff;
+  color: var(--slate);
+  cursor: pointer;
+}
+.admin-coupon__toggle.is-on {
+  background: var(--oxblood);
+  border-color: var(--oxblood);
+  color: #fff;
+}
+
 /* ----- rich-text editor (blog body) ----- */
 .rte {
   border: 1px solid var(--line-light);

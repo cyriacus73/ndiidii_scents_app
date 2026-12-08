@@ -7,12 +7,11 @@ import { useRouter, usePathname } from 'next/navigation';
 const LINKS = [
   { href: '/admin/products', label: 'Products' },
   { href: '/admin/orders', label: 'Orders' },
+  { href: '/admin/discounts', label: 'Discounts' },
   { href: '/admin/gift-cards', label: 'Gift cards' },
   { href: '/admin/blog', label: 'Blog' },
   { href: '/admin/newsletter', label: 'Newsletter' },
 ];
-
-const SOON = [{ label: 'Discounts' }];
 
 export default function AdminNav() {
   const router = useRouter();
@@ -41,11 +40,6 @@ export default function AdminNav() {
           <Link key={l.href} href={l.href} className={pathname.startsWith(l.href) ? 'is-active' : ''}>
             {l.label}
           </Link>
-        ))}
-        {SOON.map((s) => (
-          <span key={s.label} className="is-soon">
-            {s.label} <em>soon</em>
-          </span>
         ))}
       </nav>
 

@@ -1,0 +1,222 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+
+type Coupon = {
+  id: number;
+  code: string;
+  type: 'percentage' | 'fixed';
+  value: number;
+  minSubtotal: number | null;
+  maxUses: number | null;
+  usedCount: number;
+  active: boolean;
+  expiresAt: string | null;
+  createdAt: string;
+};
+
+const naira = (n: number) => `₦${n.toLocaleString('en-NG')}`;
+const fmtDate = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+
+export default function DiscountsAdmin() {
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const [code, setCode] = useState('');
+  const [type, setType] = useState<'percentage' | 'fixed'>('percentage');
+  const [value, setValue] = useState('');
+  const [minSubtotal, setMinSubtotal] = useState('');
+  const [maxUses, setMaxUses] = useState('');
+  const [expiresAt, setExpiresAt] = useState('');
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/coupons');
+      if (res.status === 401) {
+        window.location.href = '/admin/login';
+        return;
+      }
+      if (!res.ok) throw new Error(`Failed to load coupons (${res.status})`);
+      const data = await res.json();
+      setCoupons(data.coupons ?? []);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch('/api/admin/coupons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          type,
+          value: Number(value),
+          minSubtotal: minSubtotal ? Number(minSubtotal) : null,
+          maxUses: maxUses ? Number(maxUses) : null,
+          expiresAt: expiresAt || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? 'Create failed');
+      setNotice(`Created ${data.coupon.code}.`);
+      setCode('');
+      setValue('');
+      setMinSubtotal('');
+      setMaxUses('');
+      setExpiresAt('');
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggle(c: Coupon) {
+    setError(null);
+    try {
+      const res = await fetch('/api/admin/coupons', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: c.id, active: !c.active }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Update failed');
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function remove(c: Coupon) {
+    if (!window.confirm(`Delete coupon ${c.code}?`)) return;
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/coupons?id=${c.id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'Delete failed');
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const activeCount = coupons.filter((c) => c.active).length;
+
+  return (
+    <div className="admin-blog">
+      <header className="admin-prod__head">
+        <div>
+          <p className="eyebrow">Commerce</p>
+          <h1 className="serif">Discounts</h1>
+          <p className="admin-prod__meta">
+            {coupons.length.toLocaleString()} code{coupons.length === 1 ? '' : 's'} · {activeCount} active
+          </p>
+        </div>
+      </header>
+
+      {error && <div className="admin-prod__alert admin-prod__alert--err">{error}</div>}
+      {notice && <div className="admin-prod__alert">{notice}</div>}
+
+      <form className="admin-gc__create" onSubmit={create}>
+        <label className="admin-field">
+          <span className="admin-field__label">Code</span>
+          <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="WELCOME10" required />
+        </label>
+        <label className="admin-field">
+          <span className="admin-field__label">Type</span>
+          <select value={type} onChange={(e) => setType(e.target.value as 'percentage' | 'fixed')}>
+            <option value="percentage">Percentage (%)</option>
+            <option value="fixed">Fixed amount (₦)</option>
+          </select>
+        </label>
+        <label className="admin-field">
+          <span className="admin-field__label">{type === 'percentage' ? 'Percent off' : 'Naira off'}</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            placeholder={type === 'percentage' ? '10' : '5000'}
+            required
+          />
+        </label>
+        <label className="admin-field">
+          <span className="admin-field__label">Min subtotal (optional)</span>
+          <input type="number" inputMode="numeric" min={0} value={minSubtotal} onChange={(e) => setMinSubtotal(e.target.value)} placeholder="50000" />
+        </label>
+        <label className="admin-field">
+          <span className="admin-field__label">Max uses (optional)</span>
+          <input type="number" inputMode="numeric" min={1} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} placeholder="100" />
+        </label>
+        <label className="admin-field">
+          <span className="admin-field__label">Expires (optional)</span>
+          <input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />
+        </label>
+        <button type="submit" className="btn btn--dark" disabled={busy || !code.trim() || !value}>
+          {busy ? 'Creating…' : 'Create code'}
+        </button>
+      </form>
+
+      {loading && coupons.length === 0 ? (
+        <div className="admin-prod__empty">Loading…</div>
+      ) : coupons.length === 0 ? (
+        <div className="admin-prod__empty">No discount codes yet.</div>
+      ) : (
+        <div className="admin-prod__tablewrap">
+          <table className="admin-prod__table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Value</th>
+                <th>Min order</th>
+                <th>Uses</th>
+                <th>Expires</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {coupons.map((c) => (
+                <tr key={c.id}>
+                  <td className="admin-order__ref">{c.code}</td>
+                  <td className="admin-prod__name">{c.type === 'percentage' ? `${c.value}%` : naira(c.value)}</td>
+                  <td>{c.minSubtotal ? naira(c.minSubtotal) : '—'}</td>
+                  <td>{c.maxUses ? `${c.usedCount}/${c.maxUses}` : c.usedCount}</td>
+                  <td className="u-muted">{fmtDate(c.expiresAt)}</td>
+                  <td>
+                    <button type="button" className={`admin-coupon__toggle ${c.active ? 'is-on' : ''}`} onClick={() => toggle(c)}>
+                      {c.active ? 'Active' : 'Off'}
+                    </button>
+                  </td>
+                  <td>
+                    <button type="button" className="link-red" onClick={() => remove(c)}>
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

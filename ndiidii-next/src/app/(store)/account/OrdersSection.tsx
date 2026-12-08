@@ -85,6 +85,7 @@ async function downloadReceipt(o: AccountOrder) {
     ['Shipping', o.shipping === 0 ? 'Free' : naira(o.shipping)],
     ['VAT (7.5%)', naira(o.vat)],
   ];
+  if (o.discount > 0) rows.splice(1, 0, ['Discount' + (o.couponCode ? ` (${o.couponCode})` : ''), '-' + naira(o.discount)]);
   if (o.giftCard) rows.push(['Gift card ' + o.giftCard.code, '-' + naira(o.giftCard.amount)]);
   for (const [label, val] of rows) {
     doc.setFont('Receipt', 'normal');
@@ -187,6 +188,12 @@ export default function OrdersSection({ orders }: { orders: AccountOrder[] }) {
                   <dt>Subtotal</dt>
                   <dd>{naira(o.subtotal)}</dd>
                 </div>
+                {o.discount > 0 && (
+                  <div className="order__gift">
+                    <dt>Discount{o.couponCode ? ` (${o.couponCode})` : ''}</dt>
+                    <dd>−{naira(o.discount)}</dd>
+                  </div>
+                )}
                 <div>
                   <dt>Shipping</dt>
                   <dd>{o.shipping === 0 ? 'Free' : naira(o.shipping)}</dd>

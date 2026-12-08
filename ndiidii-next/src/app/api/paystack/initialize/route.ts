@@ -4,7 +4,8 @@ import { initializeTransaction, isLive } from '@/lib/paystack';
 import { quoteCart, PricingError } from '@/lib/pricing';
 import { savePendingOrder, isConfigured as ledgerConfigured } from '@/lib/orders';
 import { getGiftCard, redeemGiftCard, refundGiftCard, isConfigured as giftConfigured } from '@/lib/giftcard';
-import type { CartPayload } from '@/lib/quote';
+import { applyCoupon, recordCouponUse } from '@/lib/coupons';
+import { totalsOf, type CartPayload } from '@/lib/quote';
 
 interface Delivery {
   name?: string;
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
     cart?: CartPayload;
     delivery?: Delivery;
     giftCode?: string;
+    couponCode?: string;
   };
   try {
     body = await req.json();
@@ -63,6 +65,20 @@ export async function POST(req: NextRequest) {
 
   const d = body.delivery ?? {};
   const reference = `ndiidii-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+  // ---- Coupon (server-side, before gift card + payment) ----
+  let couponDiscount = 0;
+  let couponCode: string | null = null;
+  const requestedCoupon = (body.couponCode || '').trim();
+  if (requestedCoupon) {
+    const applied = await applyCoupon(requestedCoupon, quote.subtotal);
+    if (!applied.ok) {
+      return NextResponse.json({ error: applied.error }, { status: 400 });
+    }
+    couponDiscount = applied.discount;
+    couponCode = applied.code;
+    quote = { ...quote, ...totalsOf(quote.lines, couponDiscount) };
+  }
 
   // ---- Gift card (server-side, before payment) ----
   let giftCredit = 0;
@@ -116,6 +132,8 @@ export async function POST(req: NextRequest) {
         grandTotal: quote.grandTotal,
         delivery: d,
         giftCard: giftCode ? { code: giftCode, amount: giftCredit } : undefined,
+        discount: couponDiscount,
+        couponCode: couponCode ?? undefined,
         method,
       });
     } catch {
@@ -158,8 +176,17 @@ export async function POST(req: NextRequest) {
         // lost pending-order key can still be reconciled from the dashboard.
         order_total_naira: quote.grandTotal,
         gift_card_naira: giftCredit,
+        discount_naira: couponDiscount,
+        coupon_code: couponCode,
       },
     });
+    if (couponCode) {
+      try {
+        await recordCouponUse(couponCode);
+      } catch {
+        /* best-effort — a failed counter must not block payment */
+      }
+    }
     return NextResponse.json({ ...result, amountNaira, quote, isLive: isLive() });
   } catch (err) {
     // Payment never started — put the gift-card money back.

@@ -33,6 +33,8 @@ export interface OrderRecord {
   vat: number;
   amountCharged: number; // what Paystack charged (naira)
   giftCard?: { code: string; amount: number }; // gift-card portion applied
+  discount: number; // coupon discount applied
+  couponCode?: string; // the code that produced the discount
   total: number; // full order value (naira)
   method: 'paystack' | 'giftcard' | 'mixed';
 }
@@ -51,13 +53,15 @@ export interface PendingOrder {
   grandTotal: number;
   delivery?: OrderRecord['delivery'];
   giftCard?: { code: string; amount: number };
+  discount?: number; // coupon discount applied to this order
+  couponCode?: string;
   method: 'paystack' | 'giftcard' | 'mixed';
 }
 
 /** Park a server-priced order as 'pending'. Throws if the DB is unavailable. */
 export async function savePendingOrder(order: PendingOrder): Promise<void> {
   const db = getDb();
-  const t = totalsOf(order.lines);
+  const t = totalsOf(order.lines, order.discount ?? 0);
   const [row] = await db
     .insert(orders)
     .values({
@@ -73,6 +77,8 @@ export async function savePendingOrder(order: PendingOrder): Promise<void> {
       grandTotal: order.grandTotal,
       amountCharged: 0,
       giftCardCode: order.giftCard?.code ?? null,
+      discount: t.discount,
+      couponCode: order.couponCode ?? null,
       deliveryName: order.delivery?.name ?? null,
       deliveryPhone: order.delivery?.phone ?? null,
       deliveryAddress: order.delivery?.address ?? null,
@@ -178,6 +184,8 @@ function toRecord(row: OrderRow, items: OrderItemRow[]): OrderRecord {
     vat: row.vat,
     amountCharged: row.amountCharged,
     giftCard: row.giftCardCode ? { code: row.giftCardCode, amount: row.giftCardCredit } : undefined,
+    discount: row.discount,
+    couponCode: row.couponCode ?? undefined,
     total: row.grandTotal,
     method: row.method as OrderRecord['method'],
   };

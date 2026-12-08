@@ -28,6 +28,8 @@ export type AccountOrder = {
   vat: number;
   amountCharged: number;
   giftCard?: { code: string; amount: number };
+  discount: number;
+  couponCode?: string;
   total: number;
   method: string;
 };

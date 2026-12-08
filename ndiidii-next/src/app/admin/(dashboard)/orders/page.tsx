@@ -14,6 +14,8 @@ type AdminOrder = {
   vat: number;
   amountCharged: number;
   giftCard?: { code: string; amount: number };
+  discount: number;
+  couponCode?: string;
   total: number;
   method: string;
 };
@@ -283,6 +285,12 @@ function OrderDrawer({
                   <dt>Subtotal</dt>
                   <dd>{naira(order.subtotal)}</dd>
                 </div>
+                {order.discount > 0 && (
+                  <div className="admin-order__kv">
+                    <dt>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</dt>
+                    <dd>−{naira(order.discount)}</dd>
+                  </div>
+                )}
                 <div className="admin-order__kv">
                   <dt>Shipping</dt>
                   <dd>{order.shipping === 0 ? 'Free' : naira(order.shipping)}</dd>

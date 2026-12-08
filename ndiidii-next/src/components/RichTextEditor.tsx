@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+/** Ensure the URL is absolute so links go external, not internal. */
+function normalizeUrl(raw: string): string {
+  const url = raw.trim();
+  if (!url) return '';
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
 
 /**
  * Minimal WYSIWYG editor for the blog. A contentEditable div driven by a
@@ -10,6 +17,7 @@ import { useEffect, useRef } from 'react';
  */
 export default function RichTextEditor({ value, onChange }: { value: string; onChange: (html: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
+  const [hasSelection, setHasSelection] = useState(false);
 
   useEffect(() => {
     if (ref.current && ref.current.innerHTML !== value) {
@@ -22,15 +30,40 @@ export default function RichTextEditor({ value, onChange }: { value: string; onC
     if (ref.current) onChange(ref.current.innerHTML);
   };
 
+  const updateSelection = () => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.anchorNode) {
+      setHasSelection(false);
+      return;
+    }
+    setHasSelection(ref.current?.contains(sel.anchorNode) ?? false);
+  };
+
   const cmd = (command: string, arg?: string) => {
     ref.current?.focus();
     document.execCommand(command, false, arg);
+    updateSelection();
     emit();
   };
 
   const addLink = () => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed) return; // only meaningful with a text selection
     const url = window.prompt('Link URL (https://…)');
-    if (url) cmd('createLink', url);
+    if (!url) return;
+    ref.current?.focus();
+    document.execCommand('createLink', false, normalizeUrl(url));
+    emit();
+  };
+
+  const clearFormat = () => {
+    ref.current?.focus();
+    if (document.queryCommandState('insertUnorderedList')) document.execCommand('insertUnorderedList');
+    if (document.queryCommandState('insertOrderedList')) document.execCommand('insertOrderedList');
+    document.execCommand('formatBlock', false, 'p');
+    document.execCommand('removeFormat');
+    updateSelection();
+    emit();
   };
 
   return (
@@ -66,11 +99,11 @@ export default function RichTextEditor({ value, onChange }: { value: string; onC
           ❝
         </button>
         <span className="rte__sep" />
-        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={addLink} title="Add link">
+        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={addLink} title="Add link" disabled={!hasSelection}>
           Link
         </button>
-        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd('removeFormat')} title="Clear formatting">
-          ✕
+        <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={clearFormat} title="Clear formatting">
+          Clear
         </button>
       </div>
       <div
@@ -81,6 +114,9 @@ export default function RichTextEditor({ value, onChange }: { value: string; onC
         data-placeholder="Write here…"
         onInput={emit}
         onBlur={emit}
+        onSelect={updateSelection}
+        onMouseUp={updateSelection}
+        onKeyUp={updateSelection}
       />
     </div>
   );

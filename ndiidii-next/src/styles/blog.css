@@ -116,10 +116,12 @@
 .blog-post__body ul {
   margin: 0 0 18px;
   padding-left: 22px;
+  list-style: disc;
 }
 .blog-post__body ol {
   margin: 0 0 18px;
   padding-left: 22px;
+  list-style: decimal;
 }
 .blog-post__body li {
   margin: 6px 0;

@@ -792,6 +792,14 @@
   background: #f0f0ec;
   border-color: var(--line-light);
 }
+.rte__toolbar button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.rte__toolbar button:disabled:hover {
+  background: none;
+  border-color: transparent;
+}
 .rte__sep {
   width: 1px;
   height: 20px;
@@ -825,6 +833,12 @@
 .rte__area ol {
   margin: 0 0 12px;
   padding-left: 22px;
+}
+.rte__area ul {
+  list-style: disc;
+}
+.rte__area ol {
+  list-style: decimal;
 }
 .rte__area blockquote {
   border-left: 3px solid var(--oxblood);

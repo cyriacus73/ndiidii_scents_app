@@ -11,6 +11,7 @@ const LINKS = [
   { href: '/admin/gift-cards', label: 'Gift cards' },
   { href: '/admin/blog', label: 'Blog' },
   { href: '/admin/newsletter', label: 'Newsletter' },
+  { href: '/admin/requests', label: 'Requests' },
 ];
 
 export default function AdminNav() {

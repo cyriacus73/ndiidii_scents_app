@@ -2,6 +2,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AnnouncementBar from '@/components/AnnouncementBar';
 import { CartProvider } from '@/lib/cart';
+import { WishlistProvider } from '@/lib/wishlist';
 import { Suspense } from 'react';
 
 /**
@@ -11,12 +12,14 @@ import { Suspense } from 'react';
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
     <CartProvider>
-      <AnnouncementBar />
-      <Suspense fallback={null}>
-        <Header />
-      </Suspense>
-      <main>{children}</main>
-      <Footer />
+      <WishlistProvider>
+        <AnnouncementBar />
+        <Suspense fallback={null}>
+          <Header />
+        </Suspense>
+        <main>{children}</main>
+        <Footer />
+      </WishlistProvider>
     </CartProvider>
   );
 }

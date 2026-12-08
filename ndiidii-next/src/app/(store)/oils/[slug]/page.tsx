@@ -6,6 +6,9 @@ import { formatNaira } from '@/lib/format';
 import { BOX_SIZE, OIL_FORMATS, OIL_TYPE_LABELS, SHOW_PRICES, oilSetPrice } from '@/lib/store.config';
 import { getOils } from '@/lib/catalog';
 import Monogram from '@/components/Monogram';
+import RelatedRail from '@/components/RelatedRail';
+import WishlistButton from '@/components/WishlistButton';
+import { relatedOils } from '@/lib/related';
 
 /**
  * Perfume oil detail.
@@ -47,8 +50,10 @@ export default function OilPage({ params }: { params: Promise<{ slug: string }> 
 
 async function OilBody({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const oil = (await getOils()).find((o) => o.slug === slug);
+  const oils = await getOils();
+  const oil = oils.find((o) => o.slug === slug);
   if (!oil) notFound();
+  const related = relatedOils(oil, oils);
 
   const type = oil.category;
   const builderHref = `/collection-builder/oils?add=${encodeURIComponent(oil.slug)}${
@@ -56,7 +61,8 @@ async function OilBody({ params }: { params: Promise<{ slug: string }> }) {
   }`;
 
   return (
-    <div className="container pdp">
+    <>
+      <div className="container pdp">
       <nav className="pdp__crumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link> / <Link href="/collection-builder/oils">Perfume Oils</Link> /{' '}
         <span>{oil.name}</span>
@@ -76,6 +82,7 @@ async function OilBody({ params }: { params: Promise<{ slug: string }> }) {
             <span className={`pdp__stock ${oil.inStock ? 'in' : 'out'}`}>
               {oil.inStock ? 'In stock' : 'Out of stock'}
             </span>
+            <WishlistButton className="pdp__heart" item={{ kind: 'oil', slug: oil.slug, name: oil.name }} />
           </div>
 
           <p className="pdp__desc">
@@ -116,5 +123,8 @@ async function OilBody({ params }: { params: Promise<{ slug: string }> }) {
         </div>
       </div>
     </div>
+
+      <RelatedRail oils={related} />
+    </>
   );
 }

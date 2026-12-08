@@ -13,7 +13,7 @@ export const SITE_NAME = 'Ndiidii Scents';
 // All true = identical to the mockup. Set to false to remove them from the site.
 export const FEATURES = {
   subscription: true, // nav link + "Never Run Out of Signature" section + footer link
-  wishlist: false, // hearts on product cards, header heart, footer link
+  wishlist: true, // hearts on product cards, header heart, wishlist page
   account: true, // header account icon, footer "My Orders / Account" links
   guide: true, // nav link + footer link
   affiliate: true, // footer link
@@ -177,6 +177,7 @@ export const FOOTER = {
       links: [
         { label: 'About', to: '/about' },
         { label: 'Contact', to: '/contact' },
+        { label: 'Request a Perfume', to: '/request-perfume' },
         { label: 'Blog', to: '/blog' },
         { label: 'FAQ', to: '/faq' },
       ],

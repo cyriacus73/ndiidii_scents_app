@@ -213,6 +213,20 @@ export const newsletterSubscribers = pgTable('newsletter_subscribers', {
 });
 
 /* ------------------------------------------------------------------ *
+ * Perfume requests ("can't find a scent?" — customer asks us to stock it)
+ * ------------------------------------------------------------------ */
+
+export const perfumeRequests = pgTable('perfume_requests', {
+  id: serial('id').primaryKey(),
+  name: text('name').notNull(), // perfume name the customer wants
+  brand: text('brand'),
+  notes: text('notes'),
+  contact: text('contact'), // email or phone, to reach back
+  status: text('status').notNull().default('new'), // 'new' | 'done'
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+/* ------------------------------------------------------------------ *
  * Coupons / discount codes
  * ------------------------------------------------------------------ */
 

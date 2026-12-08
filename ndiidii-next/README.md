@@ -30,11 +30,14 @@ checkout. Discovery sets stay separate, complete-only entries.
 - Discounts & coupons — codes *and* a site-wide discount, with start/expiry dates
 - Blog (public + WYSIWYG admin editor)
 - Newsletter (subscriber capture; sending deferred until an email provider is chosen)
-- Admin dashboard (products, orders, discounts, gift cards, blog, newsletter, analytics)
+- Wishlist (hearts on cards + PDPs, header count, `/wishlist` page)
+- Cross-sells ("You may also like" rails on product pages)
+- Request-a-perfume (public form + admin Requests screen)
+- Admin dashboard (products, orders, discounts, gift cards, blog, newsletter, requests, analytics)
 
 **Not built yet** (deferred — scope and prices in `docs/PRICING-EXTRAS.md`)
 - Email sending (receipts, password reset, gift-card code delivery) — blocked on provider choice
-- Affiliate · Scent Quiz · order tracking · upsells · wishlist · request-a-perfume · WhatsApp
+- Affiliate · Scent Quiz · order tracking · WhatsApp
 
 ## Run it
 

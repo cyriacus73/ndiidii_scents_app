@@ -7,6 +7,9 @@ import { formatNaira } from '@/lib/format';
 import { BOX_SIZE, SHOW_PRICES, TIER_BOX_PRICE_NGN, TIER_LABELS } from '@/lib/store.config';
 import { getPerfume, getPerfumes } from '@/lib/catalog';
 import PerfumeBuyPanel from '@/components/PerfumeBuyPanel';
+import RelatedRail from '@/components/RelatedRail';
+import WishlistButton from '@/components/WishlistButton';
+import { relatedPerfumes } from '@/lib/related';
 
 /**
  * Statically generated: every perfume slug known to the catalogue at build time
@@ -60,9 +63,11 @@ async function PerfumeBody({ params }: { params: Promise<{ slug: string }> }) {
 
   const notes = [p.notes.top, p.notes.heart, p.notes.base].filter(Boolean);
   const decantPrice = p.tier !== null ? TIER_BOX_PRICE_NGN[p.tier] : null;
+  const related = relatedPerfumes(p, await getPerfumes());
 
   return (
-    <div className="container pdp">
+    <>
+      <div className="container pdp">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -101,6 +106,7 @@ async function PerfumeBody({ params }: { params: Promise<{ slug: string }> }) {
             <span className={`pdp__stock ${p.inStock ? 'in' : 'out'}`}>
               {p.inStock ? 'In stock' : 'Out of stock'}
             </span>
+            <WishlistButton className="pdp__heart" item={{ kind: 'perfume', slug: p.slug, name: p.name }} />
           </div>
 
           {/* Two sizes now, so the price block states both: a decant set is
@@ -162,5 +168,8 @@ async function PerfumeBody({ params }: { params: Promise<{ slug: string }> }) {
         </div>
       </div>
     </div>
+
+      <RelatedRail perfumes={related} />
+    </>
   );
 }

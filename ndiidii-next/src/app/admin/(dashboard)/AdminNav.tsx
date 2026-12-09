@@ -34,10 +34,10 @@ export default function AdminNav() {
 
   return (
     <aside className="admin-side">
-      <div className="admin-side__brand">
+      <Link href="/admin" className="admin-side__brand" aria-label="Admin dashboard">
         <span className="admin-side__mark">N</span>
         <span className="admin-side__name">Ndiidii Admin</span>
-      </div>
+      </Link>
 
       <nav className="admin-side__nav">
         {LINKS.map((l) => (

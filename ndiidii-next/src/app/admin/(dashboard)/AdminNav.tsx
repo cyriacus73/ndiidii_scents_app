@@ -21,6 +21,7 @@ export default function AdminNav() {
   const router = useRouter();
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
 
   async function logout() {
     setBusy(true);
@@ -33,15 +34,31 @@ export default function AdminNav() {
   }
 
   return (
-    <aside className="admin-side">
-      <Link href="/admin" className="admin-side__brand" aria-label="Admin dashboard">
-        <span className="admin-side__mark">N</span>
-        <span className="admin-side__name">Ndiidii Admin</span>
-      </Link>
+    <aside className={`admin-side ${navOpen ? 'is-open' : ''}`}>
+      <div className="admin-side__head">
+        <Link href="/admin" className="admin-side__brand" aria-label="Admin dashboard">
+          <span className="admin-side__mark">N</span>
+          <span className="admin-side__name">Ndiidii Admin</span>
+        </Link>
+        <button
+          type="button"
+          className="admin-side__burger"
+          aria-label={navOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={navOpen}
+          onClick={() => setNavOpen((o) => !o)}
+        >
+          {navOpen ? '×' : '☰'}
+        </button>
+      </div>
 
       <nav className="admin-side__nav">
         {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} className={pathname.startsWith(l.href) ? 'is-active' : ''}>
+          <Link
+            key={l.href}
+            href={l.href}
+            className={pathname.startsWith(l.href) ? 'is-active' : ''}
+            onClick={() => setNavOpen(false)}
+          >
             {l.label}
           </Link>
         ))}
